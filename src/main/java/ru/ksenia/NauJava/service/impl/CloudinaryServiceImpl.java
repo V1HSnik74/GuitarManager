@@ -58,4 +58,11 @@ public class CloudinaryServiceImpl implements CloudinaryService {
             throw new FileStorageException("Не удалось удалить изображение из облачного хранилища", e);
         }
     }
+
+    @Override
+    public void replaceImage(String oldUrl, String newUrl) {
+        if (oldUrl != null && !oldUrl.equals(newUrl)) {
+            deleteImageByUrl(oldUrl);
+        }
+    }
 }

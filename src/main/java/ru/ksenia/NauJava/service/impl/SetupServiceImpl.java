@@ -75,9 +75,7 @@ public class SetupServiceImpl implements SetupService {
         applyFields(setup, newSetup, userId);
         String newImage = setup.getImageUrl();
         SetupResponse setupUpd = SetupResponse.fromEntity(setupRepository.save(setup));
-        if (oldImage != null && !oldImage.equals(newImage)) {
-            cloudinaryService.deleteImageByUrl(oldImage);
-        }
+        cloudinaryService.replaceImage(oldImage, newImage);
         return setupUpd;
     }
 

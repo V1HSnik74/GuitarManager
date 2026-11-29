@@ -49,9 +49,7 @@ public class AmpServiceImpl implements AmpService {
         applyFields(amp, newData);
         String newImage = amp.getImageUrl();
         AmpResponse updAmp = AmpResponse.fromEntity(ampRepository.save(amp));
-        if (oldImage != null && !oldImage.equals(newImage)) {
-            cloudinaryService.deleteImageByUrl(oldImage);
-        }
+        cloudinaryService.replaceImage(oldImage, newImage);
         return updAmp;
     }
 

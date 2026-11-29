@@ -49,9 +49,7 @@ public class GuitarServiceImpl implements GuitarService {
         applyFields(guitar, newData);
         String newImage = guitar.getImageUrl();
         GuitarResponse guitarUpd = GuitarResponse.fromEntity(guitarRepository.save(guitar));
-        if (oldImage != null && !oldImage.equals(newImage)) {
-            cloudinaryService.deleteImageByUrl(oldImage);
-        }
+        cloudinaryService.replaceImage(oldImage, newImage);
         return guitarUpd;
     }
 
@@ -90,7 +88,7 @@ public class GuitarServiceImpl implements GuitarService {
         Guitar guitar = guitarRepository.findById(guitarId).orElseThrow(() -> new ResourceNotFoundException("Гитара не найдена"));
         throwIfUsed(guitarId);
         String image = guitar.getImageUrl();
-        guitarRepository.deleteById(guitarId);
+        guitarRepository.delete(guitar);
         cloudinaryService.deleteImageByUrl(image);
     }
 

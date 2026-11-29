@@ -49,9 +49,7 @@ public class CabServiceImpl implements CabService {
         applyFields(cab, newData);
         String newImage = cab.getImageUrl();
         CabResponse updCab = CabResponse.fromEntity(cabRepository.save(cab));
-        if (oldImage != null && !oldImage.equals(newImage)) {
-            cloudinaryService.deleteImageByUrl(oldImage);
-        }
+        cloudinaryService.replaceImage(oldImage, newImage);
         return updCab;
     }
 

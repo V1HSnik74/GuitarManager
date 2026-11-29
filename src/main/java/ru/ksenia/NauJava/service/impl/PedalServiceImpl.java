@@ -49,9 +49,7 @@ public class PedalServiceImpl implements PedalService {
         applyFields(pedal, newData);
         String newImage = pedal.getImageUrl();
         PedalResponse pedalUpd = PedalResponse.fromEntity(pedalRepository.save(pedal));
-        if (oldImage != null && !oldImage.equals(newImage)) {
-            cloudinaryService.deleteImageByUrl(oldImage);
-        }
+        cloudinaryService.replaceImage(oldImage, newImage);
         return pedalUpd;
     }
 
@@ -90,7 +88,7 @@ public class PedalServiceImpl implements PedalService {
         Pedal pedal = pedalRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Педаль не найдена"));
         throwIfUsed(id);
         String image = pedal.getImageUrl();
-        pedalRepository.deleteById(id);
+        pedalRepository.delete(pedal);
         cloudinaryService.deleteImageByUrl(image);
     }
 
