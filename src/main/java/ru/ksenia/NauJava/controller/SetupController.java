@@ -2,6 +2,7 @@ package ru.ksenia.NauJava.controller;
 
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import ru.ksenia.NauJava.dto.SetupRequest;
@@ -32,6 +33,7 @@ public class SetupController {
     }
 
     @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteSetup(@PathVariable Long id, @AuthenticationPrincipal CustomUserDetails currUser) {
         setupService.deleteSetup(id, currUser.getId());
     }
@@ -52,6 +54,7 @@ public class SetupController {
     }
 
     @DeleteMapping("/admin/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteSetupAdmin(@PathVariable Long id) {
         setupService.deleteSetupAdmin(id);
     }

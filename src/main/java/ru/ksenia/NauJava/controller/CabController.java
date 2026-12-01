@@ -1,6 +1,7 @@
 package ru.ksenia.NauJava.controller;
 
 import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import ru.ksenia.NauJava.dto.CabRequest;
@@ -31,6 +32,7 @@ public class CabController {
     }
 
     @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteCab(@PathVariable Long id, @AuthenticationPrincipal CustomUserDetails currUser) {
         cabService.deleteCab(id, currUser.getId());
     }
@@ -51,6 +53,7 @@ public class CabController {
     }
 
     @DeleteMapping("/admin/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteCabAdmin(@PathVariable Long id) {
         cabService.deleteCabAdmin(id);
     }

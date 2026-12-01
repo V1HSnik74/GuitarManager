@@ -1,6 +1,7 @@
 package ru.ksenia.NauJava.controller;
 
 import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import ru.ksenia.NauJava.dto.GuitarRequest;
@@ -30,6 +31,7 @@ public class GuitarController {
     }
 
     @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteGuitar(@PathVariable Long id, @AuthenticationPrincipal CustomUserDetails currUser) {
         guitarService.deleteGuitar(id, currUser.getId());
     }
@@ -50,6 +52,7 @@ public class GuitarController {
     }
 
     @DeleteMapping("/admin/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteGuitarAdmin(@PathVariable Long id) {
         guitarService.deleteGuitarAdmin(id);
     }

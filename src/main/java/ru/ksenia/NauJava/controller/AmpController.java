@@ -1,6 +1,7 @@
 package ru.ksenia.NauJava.controller;
 
 import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import ru.ksenia.NauJava.dto.AmpRequest;
@@ -30,6 +31,7 @@ public class AmpController {
     }
 
     @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteAmp(@PathVariable Long id, @AuthenticationPrincipal CustomUserDetails currUser) {
         ampService.deleteAmp(id, currUser.getId());
     }
@@ -50,6 +52,7 @@ public class AmpController {
     }
 
     @DeleteMapping("/admin/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteAmpAdmin(@PathVariable Long id) {
         ampService.deleteAmpAdmin(id);
     }

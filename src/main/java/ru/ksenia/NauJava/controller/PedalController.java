@@ -1,6 +1,7 @@
 package ru.ksenia.NauJava.controller;
 
 import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import ru.ksenia.NauJava.dto.PedalRequest;
@@ -30,6 +31,7 @@ public class PedalController {
     }
 
     @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deletePedal(@PathVariable Long id, @AuthenticationPrincipal CustomUserDetails currUser) {
         pedalService.deletePedal(id, currUser.getId());
     }
@@ -50,6 +52,7 @@ public class PedalController {
     }
 
     @DeleteMapping("/admin/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deletePedalAdmin(@PathVariable Long id) {
         pedalService.deletePedalAdmin(id);
     }
