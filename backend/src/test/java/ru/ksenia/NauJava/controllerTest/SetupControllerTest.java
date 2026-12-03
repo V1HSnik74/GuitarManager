@@ -1,4 +1,4 @@
-package ru.ksenia.NauJava;
+package ru.ksenia.NauJava.controllerTest;
 
 import io.restassured.http.ContentType;
 import io.restassured.module.mockmvc.RestAssuredMockMvc;
@@ -20,10 +20,8 @@ import ru.ksenia.NauJava.dto.PedalSlotRequest;
 import ru.ksenia.NauJava.dto.SetupRequest;
 import ru.ksenia.NauJava.dto.SetupResponse;
 import ru.ksenia.NauJava.entity.*;
-import ru.ksenia.NauJava.enums.PedalTypes;
 import ru.ksenia.NauJava.enums.Role;
 import ru.ksenia.NauJava.exception.ExceptionControllerAdvice;
-import ru.ksenia.NauJava.repository.SetupRepository;
 import ru.ksenia.NauJava.security.CustomUserDetails;
 import ru.ksenia.NauJava.service.interfaces.SetupService;
 
