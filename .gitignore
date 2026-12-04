@@ -9,4 +9,13 @@ out/
 *.war
 .DS_Store
 Thumbs.db
-src/main/resources/application.properties
+backend/src/main/resources/application.properties
+local.properties
+android/local.properties
+*.apk
+*.aab
+*.jks
+*.keystore
+**/.gradle/
+**/build/
+.kotlin/
