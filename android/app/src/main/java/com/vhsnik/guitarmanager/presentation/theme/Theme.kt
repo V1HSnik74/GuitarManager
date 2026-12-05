@@ -1,4 +1,4 @@
-package com.vhsnik.guitarmanager.ui.theme
+package com.vhsnik.guitarmanager.presentation.theme
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme

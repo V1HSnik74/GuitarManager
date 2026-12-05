@@ -1,0 +1,102 @@
+package com.vhsnik.guitarmanager.presentation.viewModel
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.vhsnik.guitarmanager.data.local.RecentlyOpenedSetupsDataStore
+import com.vhsnik.guitarmanager.data.network.NetworkResult
+import com.vhsnik.guitarmanager.data.network.model.SetupResponseDto
+import com.vhsnik.guitarmanager.data.repository.AmpRepository
+import com.vhsnik.guitarmanager.data.repository.CabRepository
+import com.vhsnik.guitarmanager.data.repository.GuitarRepository
+import com.vhsnik.guitarmanager.data.repository.PedalRepository
+import com.vhsnik.guitarmanager.data.repository.SetupRepository
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+data class HomeUiState(
+    val recentSetups: List<SetupResponseDto> = emptyList(),
+    val guitarsCount: Int = 0,
+    val ampsCount: Int = 0,
+    val cabsCount: Int = 0,
+    val pedalsCount: Int = 0,
+    val error: String? = null,
+    val isLoading: Boolean = true
+)
+
+private data class EquipmentCounts(
+    val guitarsCount: Int = 0,
+    val ampsCount: Int = 0,
+    val cabsCount: Int = 0,
+    val pedalsCount: Int = 0,
+    val isLoading: Boolean = true,
+    val error: String? = null
+)
+
+@HiltViewModel
+class HomeViewModel @Inject constructor(
+    private val guitarRepository: GuitarRepository,
+    private val ampRepository: AmpRepository,
+    private val cabRepository: CabRepository,
+    private val pedalRepository: PedalRepository,
+    private val setupRepository: SetupRepository,
+    private val recentlyOpenedSetupsDataStore: RecentlyOpenedSetupsDataStore
+) : ViewModel() {
+    private val equipmentFlow = combine(
+        guitarRepository.getAllGuitarsUser(),
+        ampRepository.getAllAmpsUser(),
+        cabRepository.getAllCabsUser(),
+        pedalRepository.getAllPedalsUser()
+    ) { guitars, amps, cabs, pedals ->
+        val isLoading = guitars is NetworkResult.Loading ||
+                amps is NetworkResult.Loading ||
+                cabs is NetworkResult.Loading ||
+                pedals is NetworkResult.Loading
+        val guitarsCount = if (guitars is NetworkResult.Success) guitars.data.size else 0
+        val ampsCount = if (amps is NetworkResult.Success) amps.data.size else 0
+        val cabsCount = if (cabs is NetworkResult.Success) cabs.data.size else 0
+        val pedalsCount = if (pedals is NetworkResult.Success) pedals.data.size else 0
+        val error = (guitars as? NetworkResult.Error)?.message
+            ?: (amps as? NetworkResult.Error)?.message
+            ?: (cabs as? NetworkResult.Error)?.message
+            ?: (pedals as? NetworkResult.Error)?.message
+        EquipmentCounts(guitarsCount, ampsCount, cabsCount, pedalsCount, isLoading, error)
+    }
+    val homeUiState: StateFlow<HomeUiState> = combine(
+        setupRepository.getAllSetupsUser(),
+        equipmentFlow,
+        recentlyOpenedSetupsDataStore.recentSetupIdsFlow
+    ) { setups, equipment, recentSetupsIds ->
+        val isLoading = equipment.isLoading || setups is NetworkResult.Loading
+        val allSetups = if (setups is NetworkResult.Success) setups.data else emptyList()
+        val recentSetups = if (recentSetupsIds.isNotEmpty()) {
+            allSetups.filter { recentSetupsIds.contains(it.id) }
+                .sortedBy { recentSetupsIds.indexOf(it.id) }
+                .take(3)
+        } else allSetups.take(3)
+        val error = equipment.error ?: (setups as? NetworkResult.Error)?.message
+        HomeUiState(
+            recentSetups,
+            equipment.guitarsCount,
+            equipment.ampsCount,
+            equipment.cabsCount,
+            equipment.pedalsCount,
+            error,
+            isLoading
+        )
+    }.stateIn(
+        viewModelScope,
+        SharingStarted.WhileSubscribed(5000),
+        HomeUiState()
+    )
+
+    fun onSetupClicked(setupId: Long) {
+        viewModelScope.launch {
+            recentlyOpenedSetupsDataStore.rememberSetupOpened(setupId)
+        }
+    }
+}

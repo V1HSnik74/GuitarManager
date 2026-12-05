@@ -2,6 +2,7 @@ package com.vhsnik.guitarmanager.data.network
 
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
+import com.vhsnik.guitarmanager.data.local.TokenDataStore
 import com.vhsnik.guitarmanager.data.network.apiService.AmpApiService
 import com.vhsnik.guitarmanager.data.network.apiService.AuthApiService
 import com.vhsnik.guitarmanager.data.network.apiService.CabApiService
@@ -13,6 +14,7 @@ import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
+import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
@@ -23,7 +25,7 @@ import javax.inject.Singleton
 @Module
 @InstallIn(SingletonComponent::class)
 object NetworkModule {
-    private const val BASE_URL = "http://10.0.2.2:8080/"
+    private const val BASE_URL = "http://192.168.1.115:8080/"
 
     @Provides
     @Singleton
@@ -35,15 +37,25 @@ object NetworkModule {
 
     @Provides
     @Singleton
-    fun provideOkHttpClient(): OkHttpClient {
+    fun provideOkHttpClient(tokenDataStore: TokenDataStore): OkHttpClient {
         val loggingInterceptor = HttpLoggingInterceptor().apply {
             level = HttpLoggingInterceptor.Level.BODY
+        }
+        val authInterceptor = Interceptor { chain ->
+            val originalRequest = chain.request()
+            val requestBuilder = originalRequest.newBuilder()
+            val accessToken = tokenDataStore.getCachedAccessToken()
+            if (!accessToken.isNullOrEmpty()) {
+                requestBuilder.addHeader("Authorization", "Bearer $accessToken")
+            }
+            chain.proceed(requestBuilder.build())
         }
         return OkHttpClient.Builder()
             .connectTimeout(35000, TimeUnit.MILLISECONDS)
             .readTimeout(35000, TimeUnit.MILLISECONDS)
             .writeTimeout(35000, TimeUnit.MILLISECONDS)
             .addInterceptor(loggingInterceptor)
+            .addInterceptor(authInterceptor)
             .build()
     }
 
