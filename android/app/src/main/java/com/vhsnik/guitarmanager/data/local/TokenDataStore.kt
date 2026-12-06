@@ -42,6 +42,7 @@ class TokenDataStore @Inject constructor(
     fun getCachedAccessToken(): String? = cachedAccessToken
 
     suspend fun saveTokens(accessToken: String, refreshToken: String) {
+        cachedAccessToken = accessToken
         context.dataStore.edit { preferences ->
             preferences[ACCESS_TOKEN] = accessToken
             preferences[REFRESH_TOKEN] = refreshToken
@@ -59,6 +60,7 @@ class TokenDataStore @Inject constructor(
     }
 
     suspend fun clear() {
+        cachedAccessToken = null
         context.dataStore.edit {
             preferences -> preferences.clear()
         }

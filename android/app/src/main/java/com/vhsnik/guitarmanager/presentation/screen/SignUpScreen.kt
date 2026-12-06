@@ -1,6 +1,5 @@
 package com.vhsnik.guitarmanager.presentation.screen
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
@@ -28,86 +27,65 @@ fun SignUpScreen(
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     val authUiState by authViewModel.authUiState.collectAsStateWithLifecycle()
-    val snackbarHostState = remember { SnackbarHostState() }
     LaunchedEffect(authUiState) {
-        when (val state = authUiState) {
-            is AuthUiState.Success -> authorizedRedirect()
-            is AuthUiState.Error -> snackbarHostState.showSnackbar(
-                ErrorToastVisuals(state.message)
-            )
-
-            else -> {}
+        if (authUiState is AuthUiState.Success) {
+            authorizedRedirect()
         }
     }
     Box(Modifier.fillMaxSize()) {
-        Scaffold(
-            snackbarHost = {
-                SnackbarHost(snackbarHostState) {
-                    ErrorToast(
-                        "Ошибка регистрации",
-                        it.visuals.message,
-                        {
-                            it.dismiss()
-                            authViewModel.resetState()
-                        }
-                    )
-                }
-            }, containerColor = MaterialTheme.colorScheme.background
-        ) { innerPadding ->
-            Column(
-                Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding)
-                    .padding(24.dp), verticalArrangement = Arrangement.Center
-            ) {
-                AuthorizationPageLogo()
-                Spacer(Modifier.height(24.dp))
-                Text("Создать аккаунт", style = MaterialTheme.typography.displayLarge)
-                Spacer(Modifier.height(30.dp))
-                TextFieldAuthorization(
-                    "Имя пользователя",
-                    Icons.Outlined.Person,
-                    username
-                ) { username = it }
-                Spacer(Modifier.height(16.dp))
-                TextFieldAuthorization(
-                    "Почтовый адрес",
-                    Icons.Outlined.Email,
-                    email,
-                    keyboardType = KeyboardType.Email
-                ) { email = it }
-                Spacer(Modifier.height(16.dp))
-                TextFieldAuthorization(
-                    "Пароль",
-                    Icons.Outlined.Lock,
-                    password,
-                    true,
-                    keyboardType = KeyboardType.Password
-                ) { password = it }
-                Spacer(Modifier.height(24.dp))
-                BigButtonGreen(
-                    "Зарегистрироваться",
-                    isEnabled = username.isNotBlank() && email.isNotBlank() && password.isNotBlank()
-                            && authUiState !is AuthUiState.Loading,
-                    onClick = { authViewModel.register(username, email, password) }
-                )
-                Spacer(Modifier.height(30.dp))
-                AuthorizationRedirect("Уже зарегистрированы?", "Войти") {
-                    onRedirectToSignIn()
-                }
+        Column(
+            Modifier
+                .fillMaxSize()
+                .padding(24.dp), verticalArrangement = Arrangement.Center
+        ) {
+            AuthorizationPageLogo()
+            Spacer(Modifier.height(24.dp))
+            Text("Создать аккаунт", style = MaterialTheme.typography.displayLarge,
+                color = MaterialTheme.colorScheme.onSurface)
+            Spacer(Modifier.height(30.dp))
+            TextFieldAuthorization(
+                "Имя пользователя",
+                Icons.Outlined.Person,
+                username
+            ) { username = it }
+            Spacer(Modifier.height(16.dp))
+            TextFieldAuthorization(
+                "Почтовый адрес",
+                Icons.Outlined.Email,
+                email,
+                keyboardType = KeyboardType.Email
+            ) { email = it }
+            Spacer(Modifier.height(16.dp))
+            TextFieldAuthorization(
+                "Пароль",
+                Icons.Outlined.Lock,
+                password,
+                true,
+                keyboardType = KeyboardType.Password
+            ) { password = it }
+            Spacer(Modifier.height(24.dp))
+            BigButtonGreen(
+                "Зарегистрироваться",
+                isEnabled = username.isNotBlank() && email.isNotBlank() && password.isNotBlank()
+                        && authUiState !is AuthUiState.Loading,
+                onClick = { authViewModel.register(username, email, password) }
+            )
+            Spacer(Modifier.height(30.dp))
+            AuthorizationRedirect("Уже зарегистрированы?", "Войти") {
+                onRedirectToSignIn()
             }
         }
-        if (authUiState is AuthUiState.Loading) {
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .clickable(enabled = false) {},
-                contentAlignment = Alignment.Center
-            ) {
-                CircularProgressIndicator(
-                    color = MaterialTheme.colorScheme.primaryContainer
-                )
-            }
+    }
+    if (authUiState is AuthUiState.Loading) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .clickable(enabled = false) {},
+            contentAlignment = Alignment.Center
+        ) {
+            CircularProgressIndicator(
+                color = MaterialTheme.colorScheme.primaryContainer
+            )
         }
     }
 }

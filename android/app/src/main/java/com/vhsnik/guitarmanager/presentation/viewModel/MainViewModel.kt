@@ -16,7 +16,7 @@ class MainViewModel @Inject constructor(
     val isUserAuthorized: StateFlow<Boolean?> = authRepository.isUserLoggedInFlow
         .stateIn(
             viewModelScope,
-            SharingStarted.Eagerly,
-            false
+            SharingStarted.WhileSubscribed(5000),
+            null
         )
 }

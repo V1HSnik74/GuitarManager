@@ -11,8 +11,11 @@ import com.vhsnik.guitarmanager.data.repository.GuitarRepository
 import com.vhsnik.guitarmanager.data.repository.PedalRepository
 import com.vhsnik.guitarmanager.data.repository.SetupRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -24,7 +27,6 @@ data class HomeUiState(
     val ampsCount: Int = 0,
     val cabsCount: Int = 0,
     val pedalsCount: Int = 0,
-    val error: String? = null,
     val isLoading: Boolean = true
 )
 
@@ -33,19 +35,21 @@ private data class EquipmentCounts(
     val ampsCount: Int = 0,
     val cabsCount: Int = 0,
     val pedalsCount: Int = 0,
-    val isLoading: Boolean = true,
-    val error: String? = null
+    val isLoading: Boolean = true
 )
 
 @HiltViewModel
 class HomeViewModel @Inject constructor(
-    private val guitarRepository: GuitarRepository,
-    private val ampRepository: AmpRepository,
-    private val cabRepository: CabRepository,
-    private val pedalRepository: PedalRepository,
-    private val setupRepository: SetupRepository,
+    guitarRepository: GuitarRepository,
+    ampRepository: AmpRepository,
+    cabRepository: CabRepository,
+    pedalRepository: PedalRepository,
+    setupRepository: SetupRepository,
     private val recentlyOpenedSetupsDataStore: RecentlyOpenedSetupsDataStore
 ) : ViewModel() {
+
+    private val _errorEvents = MutableSharedFlow<String>()
+    val errorEvents: SharedFlow<String> = _errorEvents.asSharedFlow()
     private val equipmentFlow = combine(
         guitarRepository.getAllGuitarsUser(),
         ampRepository.getAllAmpsUser(),
@@ -64,7 +68,8 @@ class HomeViewModel @Inject constructor(
             ?: (amps as? NetworkResult.Error)?.message
             ?: (cabs as? NetworkResult.Error)?.message
             ?: (pedals as? NetworkResult.Error)?.message
-        EquipmentCounts(guitarsCount, ampsCount, cabsCount, pedalsCount, isLoading, error)
+        if (error != null) _errorEvents.emit(error)
+        EquipmentCounts(guitarsCount, ampsCount, cabsCount, pedalsCount, isLoading)
     }
     val homeUiState: StateFlow<HomeUiState> = combine(
         setupRepository.getAllSetupsUser(),
@@ -78,14 +83,15 @@ class HomeViewModel @Inject constructor(
                 .sortedBy { recentSetupsIds.indexOf(it.id) }
                 .take(3)
         } else allSetups.take(3)
-        val error = equipment.error ?: (setups as? NetworkResult.Error)?.message
+        if (setups is NetworkResult.Error) {
+            setups.message?.let {_errorEvents.emit(it)}
+        }
         HomeUiState(
             recentSetups,
             equipment.guitarsCount,
             equipment.ampsCount,
             equipment.cabsCount,
             equipment.pedalsCount,
-            error,
             isLoading
         )
     }.stateIn(

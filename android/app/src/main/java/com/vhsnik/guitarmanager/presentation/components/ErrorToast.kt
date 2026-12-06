@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.dp
 
 class ErrorToastVisuals(
     override val message: String,
+    val title: String = "Ошибка",
     override val actionLabel: String? = null,
     override val withDismissAction: Boolean = true,
     override val duration: SnackbarDuration = SnackbarDuration.Short

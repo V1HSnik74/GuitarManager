@@ -5,6 +5,7 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -16,6 +17,7 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Speaker
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Layers
@@ -28,33 +30,37 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 @Composable
-fun BackButton(onBackClick: () -> Unit) {
+fun TopBarButton(onClick: () -> Unit, icon: ImageVector, contentDesc: String) {
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
     val containerColor by animateColorAsState(
         if (isPressed) {
-            MaterialTheme.colorScheme.surfaceContainerHigh.copy(0.6f)
-        } else Color.Transparent,
-        animationSpec = tween(durationMillis = 120, easing = FastOutSlowInEasing),
-        label = "backButton"
+            MaterialTheme.colorScheme.surfaceContainerHigh
+        } else MaterialTheme.colorScheme.surfaceContainerHigh.copy(0.8f),
+        animationSpec = tween(durationMillis = 120, easing = FastOutSlowInEasing)
     )
     IconButton(
-        onBackClick,
+        onClick,
         interactionSource = interactionSource,
         modifier = Modifier
-            .offset(x = (-8).dp)
             .size(40.dp)
             .clip(CircleShape)
             .background(containerColor)
+            .border(
+                1.dp, MaterialTheme.colorScheme.outlineVariant.copy(0.4f),
+                CircleShape
+            )
     ) {
         Icon(
-            Icons.AutoMirrored.Outlined.ArrowBack,
-            "Back",
+            icon,
+            contentDesc,
             tint = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.size(24.dp)
+            modifier = Modifier.size(20.dp)
         )
     }
 }
@@ -79,10 +85,11 @@ fun ProfilePick(usernameFirstLetter: String) {
 enum class BottomNavTab(
     val label: String,
     val iconSelected: ImageVector,
-    val icon: ImageVector
+    val icon: ImageVector,
+    val isEquip: Boolean? = null
 ) {
-    Home("Главный экран", Icons.Filled.Home, Icons.Outlined.Home),
-    Equipment("Оборудование", Icons.Filled.Speaker, Icons.Outlined.Speaker),
+    Home("Главная", Icons.Filled.Home, Icons.Outlined.Home),
+    Equipment("Оборудование", Icons.Filled.Speaker, Icons.Outlined.Speaker, true),
     Setups("Пресеты", Icons.Filled.Layers, Icons.Outlined.Layers),
     Profile("Профиль", Icons.Filled.Person, Icons.Outlined.Person)
 }
@@ -121,6 +128,7 @@ fun BottomBar(
                         { onTabSelected(it) },
                         if (selectedTab == it) it.iconSelected else it.icon,
                         Modifier.weight(1f),
+                        it.isEquip
                     )
                 }
             }
@@ -135,6 +143,7 @@ private fun BottomNavItem(
     onClick: () -> Unit,
     icon: ImageVector,
     modifier: Modifier = Modifier,
+    isEquip: Boolean? = null,
 ) {
     val contentColor = if (selected)
         MaterialTheme.colorScheme.primaryContainer
@@ -159,8 +168,10 @@ private fun BottomNavItem(
             modifier = Modifier.size(22.dp)
         )
         Text(
-            text = label, style = MaterialTheme.typography.labelSmall,
-            color = contentColor
+            text = label,
+            style = if (isEquip == true) MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp) else MaterialTheme.typography.labelSmall,
+            color = contentColor,
+            textAlign = TextAlign.Center
         )
         Box(
             modifier = Modifier
@@ -171,5 +182,32 @@ private fun BottomNavItem(
                     shape = CircleShape
                 )
         )
+    }
+}
+
+enum class TopBarObjects {
+    SEARCH, PROFILE
+}
+
+@Composable
+fun TopBarVar1(tobBarObject: TopBarObjects, onClick: () -> Unit = {}) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .statusBarsPadding()
+            .padding(20.dp, 24.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        AppName()
+        when (tobBarObject) {
+            TopBarObjects.PROFILE -> ProfilePick("U")
+            TopBarObjects.SEARCH -> TopBarButton(
+                onClick,
+                Icons.Default.Search,
+                "Search"
+            )
+        }
+
     }
 }

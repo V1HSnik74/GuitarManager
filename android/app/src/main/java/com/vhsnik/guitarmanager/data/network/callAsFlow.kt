@@ -1,7 +1,10 @@
 package com.vhsnik.guitarmanager.data.network
 
 import com.squareup.moshi.Moshi
+import com.vhsnik.guitarmanager.data.local.TokenDataStore
+import com.vhsnik.guitarmanager.data.network.apiService.AuthApiService
 import com.vhsnik.guitarmanager.data.network.model.ErrorResponseDto
+import com.vhsnik.guitarmanager.data.network.model.RefreshRequestDto
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -9,6 +12,8 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.retryWhen
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import retrofit2.HttpException
 import java.io.IOException
 import javax.inject.Inject
@@ -17,7 +22,12 @@ import kotlin.math.min
 import kotlin.time.Duration.Companion.milliseconds
 
 @Singleton
-class NetworkCallHandler @Inject constructor(private val moshi: Moshi) {
+class NetworkCallHandler @Inject constructor(
+    private val moshi: Moshi,
+    private val tokenDataStore: TokenDataStore,
+    private val authApiService: AuthApiService
+) {
+    private val mutex = Mutex()
     fun <T> callAsFlow(
         maxRetries: Int = 3,
         baseDelayMs: Long = 500L,
@@ -43,6 +53,32 @@ class NetworkCallHandler @Inject constructor(private val moshi: Moshi) {
     }.catch { e ->
         if (e is CancellationException) throw e
         val http = e as? HttpException
+        if (http?.code() == 401) {
+            mutex.withLock {
+                val newRetryData = try { block() } catch (e: Exception) { null }
+                if (newRetryData != null) {
+                    emit(NetworkResult.Success(newRetryData))
+                    return@catch
+                }
+                val refreshToken = tokenDataStore.getRefreshToken()
+                if (!refreshToken.isNullOrEmpty()) {
+                    val refreshResponse = try {
+                        authApiService.refresh(RefreshRequestDto(refreshToken))
+                    } catch (e: Exception) {
+                        null
+                    }
+                    if (refreshResponse != null) {
+                        tokenDataStore.saveTokens(
+                            refreshResponse.accessToken,
+                            refreshResponse.refreshToken
+                        )
+                        val retryData = block()
+                        emit(NetworkResult.Success(retryData))
+                        return@catch
+                    } else tokenDataStore.clear()
+                }
+            }
+        }
         val code = http?.code()
         val backendMessage = parseBackendErrorMessage(http)
         emit(NetworkResult.Error(e, code, backendMessage))
@@ -58,7 +94,9 @@ class NetworkCallHandler @Inject constructor(private val moshi: Moshi) {
             val errorJson = httpException?.response()?.errorBody()?.string() ?: return null
             val adapter = moshi.adapter(ErrorResponseDto::class.java)
             adapter.fromJson(errorJson)?.message
-        } catch (e: Exception) { null }
+        } catch (e: Exception) {
+            null
+        }
     }
 }
 

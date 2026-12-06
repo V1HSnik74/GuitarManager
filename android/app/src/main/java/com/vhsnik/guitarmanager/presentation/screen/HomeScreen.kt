@@ -16,7 +16,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -34,35 +33,22 @@ fun HomeScreen(
     homeViewModel: HomeViewModel = hiltViewModel()
 ) {
     val homeUiState by homeViewModel.homeUiState.collectAsStateWithLifecycle()
-    Scaffold(
-        bottomBar = {
-        },
-        containerColor = Color.Transparent
-    ) { innerPadding ->
+    Column(
+        Modifier
+            .fillMaxSize()
+            .padding(horizontal = 20.dp)
+    ) {
         Column(
             Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 24.dp),
+                .weight(1f)
+                .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(24.dp)
         ) {
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(top = 16.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                AppName()
-                ProfilePick("U")
-            }
             Text(
                 "${getGreetingByTimeOfDay()}, Пользователь!",
                 style = MaterialTheme.typography.displayLarge,
                 color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.padding(top = 8.dp)
+                modifier = Modifier.padding(top = 12.dp)
             )
             YourEquipmentCard(
                 homeUiState.guitarsCount,
@@ -91,7 +77,7 @@ fun HomeScreen(
                     homeUiState.recentSetups.forEach {
                         EquipmentSetupCard(
                             it.imageUrl,
-                            {},
+                            onSetupClick,
                             {},
                             it.name,
                             "${it.guitar?.brand} ${it.guitar?.model}•" +
@@ -99,16 +85,16 @@ fun HomeScreen(
                             R.drawable.setup_mock
                         )
                     }
-                    Spacer(Modifier.height(16.dp))
-                    BigButtonGreen(
-                        "Создать пресет", {},
-                        Icons.Outlined.Add, true
-                    )
                 }
             }
         }
+        BigButtonGreen(
+            "Создать пресет", {},
+            Icons.Outlined.Add, true
+        )
     }
 }
+
 
 @Composable
 private fun YourEquipmentCard(

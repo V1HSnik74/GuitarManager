@@ -6,27 +6,32 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import com.vhsnik.guitarmanager.presentation.screen.HomeScreen
-import com.vhsnik.guitarmanager.presentation.screen.SignInScreen
-import com.vhsnik.guitarmanager.presentation.screen.SignUpScreen
-import com.vhsnik.guitarmanager.presentation.viewModel.MainViewModel
+import com.vhsnik.guitarmanager.presentation.components.*
+import com.vhsnik.guitarmanager.presentation.screen.*
+import com.vhsnik.guitarmanager.presentation.viewModel.*
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.launch
 
 sealed class Screen(val route: String) {
     object SignUp : Screen("SignUpScreen")
     object SignIn : Screen("SignInScreen")
     object Home : Screen("HomeScreen")
+    object Setups : Screen("SetupsScreen")
+    object Equipment : Screen("EquipmentScreen")
 }
 
 @Composable
@@ -35,55 +40,177 @@ fun AppNavigation(mainViewModel: MainViewModel = hiltViewModel()) {
     val exitEasing = CubicBezierEasing(0.3f, 0f, 1f, 1f)
     val navController = rememberNavController()
     val isAuthorized by mainViewModel.isUserAuthorized.collectAsStateWithLifecycle()
+    if (isAuthorized == null) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background)
+        )
+        return
+    }
+    val navBackStackEntry by navController.currentBackStackEntryAsState()
+    val currentRoute = navBackStackEntry?.destination?.route
+    val selectedTab = when (currentRoute) {
+        Screen.Home.route -> BottomNavTab.Home
+        Screen.Setups.route -> BottomNavTab.Setups
+        Screen.Equipment.route -> BottomNavTab.Equipment
+        else -> BottomNavTab.Home
+    }
     val startDestination = if (isAuthorized == true)
         Screen.Home.route
     else Screen.SignIn.route
-    NavHost(
-        navController = navController,
-        startDestination = startDestination,
-        enterTransition = {
-            fadeIn(tween(240, easing = enterEasing)) +
-                    slideInHorizontally(tween(240, easing = enterEasing)) { it / 6 }
-        },
-        exitTransition = {
-            fadeOut(tween(160, easing = exitEasing)) +
-                    slideOutHorizontally(tween(160, easing = exitEasing)) { -it / 6 }
-        },
-        popEnterTransition = {
-            fadeIn(tween(240, easing = enterEasing)) +
-                    slideInHorizontally(tween(240, easing = enterEasing)) { -it / 6 }
-        },
-        popExitTransition = {
-            fadeOut(tween(160, easing = exitEasing)) +
-                    slideOutHorizontally(tween(160, easing = exitEasing)) { it / 6 }
+    val showBottomBar = isAuthorized == true && currentRoute in listOf(
+        Screen.Home.route,
+        Screen.Setups.route,
+        Screen.Equipment.route
+    )
+    val showTopBarVar1 = isAuthorized == true && currentRoute in listOf(
+        Screen.Home.route,
+        Screen.Setups.route,
+        Screen.Equipment.route
+    )
+    var isSearchActive by remember { mutableStateOf(false) }
+    val coroutineScope = rememberCoroutineScope()
+    val globalSnackbarHostState = remember { SnackbarHostState() }
+    val showSnackbar: (String, String) -> Unit = { title, message ->
+        coroutineScope.launch {
+            globalSnackbarHostState.showSnackbar(ErrorToastVisuals(message, title))
         }
-    ) {
-        composable(Screen.SignIn.route) {
-            SignInScreen(
-                onSignUpRedirect = { navController.navigate((Screen.SignUp.route)) },
-                authorizedRedirect = {
-                    navController.navigate(Screen.Home.route) {
-                        popUpTo(Screen.SignIn.route) { inclusive = true }
+    }
+    Scaffold(
+        topBar = {
+            if (showTopBarVar1 && currentRoute == Screen.Home.route) {
+                TopBarVar1(TopBarObjects.PROFILE)
+            }
+            if (showTopBarVar1 && currentRoute != Screen.Home.route) {
+                TopBarVar1(TopBarObjects.SEARCH) { isSearchActive = !isSearchActive }
+            }
+        },
+        bottomBar = {
+            if (showBottomBar) {
+                BottomBar(
+                    selectedTab,
+                    onTabSelected = {
+                        val target = when (it) {
+                            BottomNavTab.Home -> Screen.Home.route
+                            BottomNavTab.Setups -> Screen.Setups.route
+                            BottomNavTab.Equipment -> Screen.Equipment.route
+                            else -> Screen.Home.route
+                        }
+                        if (currentRoute != target) {
+                            navController.navigate(target) {
+                                popUpTo(Screen.Home.route) { inclusive = false }
+                                launchSingleTop = true
+                            }
+                        }
+                    })
+            }
+        },
+        snackbarHost = {
+            SnackbarHost(globalSnackbarHostState) {
+                val visuals = it.visuals as? ErrorToastVisuals
+                ErrorToast(
+                    visuals?.title ?: "Ошибка",
+                    it.visuals.message,
+                    { it.dismiss() }
+                )
+            }
+        },
+        contentColor = MaterialTheme.colorScheme.background
+    ) { innerPadding ->
+        NavHost(
+            navController = navController,
+            startDestination = startDestination,
+            modifier = Modifier.padding(innerPadding),
+            enterTransition = {
+                fadeIn(tween(240, easing = enterEasing)) +
+                        slideInHorizontally(tween(240, easing = enterEasing)) { it / 6 }
+            },
+            exitTransition = {
+                fadeOut(tween(160, easing = exitEasing)) +
+                        slideOutHorizontally(tween(160, easing = exitEasing)) { -it / 6 }
+            },
+            popEnterTransition = {
+                fadeIn(tween(240, easing = enterEasing)) +
+                        slideInHorizontally(tween(240, easing = enterEasing)) { -it / 6 }
+            },
+            popExitTransition = {
+                fadeOut(tween(160, easing = exitEasing)) +
+                        slideOutHorizontally(tween(160, easing = exitEasing)) { it / 6 }
+            }
+        ) {
+            composable(Screen.SignIn.route) {
+                val authViewModel: AuthViewModel = hiltViewModel()
+                ShowErrors(authViewModel.errorEvents, "Ошибка входа", showSnackbar)
+                SignInScreen(
+                    onSignUpRedirect = { navController.navigate((Screen.SignUp.route)) },
+                    authorizedRedirect = {
+                        navController.navigate(Screen.Home.route) {
+                            popUpTo(Screen.SignIn.route) { inclusive = true }
+                        }
                     }
-                }
-            )
-        }
+                )
+            }
 
-        composable(Screen.SignUp.route) {
-            SignUpScreen(
-                onRedirectToSignIn = { navController.navigate(Screen.SignIn.route) },
-                authorizedRedirect = {
-                    navController.navigate(Screen.Home.route) {
-                        popUpTo(Screen.SignUp.route) { inclusive = true }
+            composable(Screen.SignUp.route) {
+                val authViewModel: AuthViewModel = hiltViewModel()
+                ShowErrors(authViewModel.errorEvents, "Ошибка регистрации", showSnackbar)
+                SignUpScreen(
+                    onRedirectToSignIn = { navController.navigate(Screen.SignIn.route) },
+                    authorizedRedirect = {
+                        navController.navigate(Screen.Home.route) {
+                            popUpTo(Screen.SignUp.route) { inclusive = true }
+                        }
                     }
-                }
-            )
-        }
+                )
+            }
 
-        composable(Screen.Home.route) {
-            HomeScreen(
-                {}, {}, {}
-            )
+            composable(Screen.Home.route) {
+                val homeViewModel: HomeViewModel = hiltViewModel()
+                ShowErrors(homeViewModel.errorEvents, "Ошибка загрузки данных", showSnackbar)
+                HomeScreen(
+                    {
+                        navController.navigate(Screen.Equipment.route) {
+                            popUpTo(Screen.Home.route) { inclusive = false }
+                            launchSingleTop = true
+                        }
+                    }, {
+                        navController.navigate(Screen.Setups.route) {
+                            popUpTo(Screen.Home.route) { inclusive = false }
+                            launchSingleTop = true
+                        }
+                    }, {}
+                )
+            }
+
+            composable(Screen.Setups.route) {
+                val setupsViewModel: SetupsViewModel = hiltViewModel()
+                ShowErrors(setupsViewModel.errorEvents, "Ошибка загрузки пресетов", showSnackbar)
+                SetupsScreen(isSearchActive, {})
+            }
+
+            composable(Screen.Equipment.route) {
+                val equipmentViewModel: EquipmentViewModel = hiltViewModel()
+                ShowErrors(
+                    equipmentViewModel.errorEvents,
+                    "Ошибка загрузки оборудования",
+                    showSnackbar
+                )
+                EquipmentScreen(isSearchActive, {})
+            }
+        }
+    }
+}
+
+@Composable
+private fun ShowErrors(
+    errorEvents: SharedFlow<String>,
+    title: String,
+    onShowError: (String, String) -> Unit
+) {
+    LaunchedEffect(Unit) {
+        errorEvents.collect {
+            onShowError(title, it)
         }
     }
 }
