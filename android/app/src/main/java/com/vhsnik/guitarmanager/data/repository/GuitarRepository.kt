@@ -14,23 +14,17 @@ class GuitarRepository @Inject constructor(
     private val guitarApiService: GuitarApiService,
     private val networkCallHandler: NetworkCallHandler
 ) {
-    fun addGuitar(request: GuitarRequestDto): Flow<NetworkResult<GuitarResponseDto>> {
-        return networkCallHandler.callAsFlow {
-            guitarApiService.addGuitar(request)
-        }
-    }
+    suspend fun addGuitar(request: GuitarRequestDto): NetworkResult<GuitarResponseDto> =
+        networkCallHandler.call { guitarApiService.addGuitar(request) }
 
-    fun updateGuitar(request: GuitarRequestDto, id: Long): Flow<NetworkResult<GuitarResponseDto>> {
-        return networkCallHandler.callAsFlow {
-            guitarApiService.updateGuitar(request, id)
-        }
-    }
+    suspend fun updateGuitar(
+        request: GuitarRequestDto,
+        id: Long
+    ): NetworkResult<GuitarResponseDto> =
+        networkCallHandler.call { guitarApiService.updateGuitar(request, id) }
 
-    fun deleteGuitar(id: Long): Flow<NetworkResult<Unit>> {
-        return networkCallHandler.callAsFlow {
-            guitarApiService.deleteGuitar(id)
-        }
-    }
+    suspend fun deleteGuitar(id: Long): NetworkResult<Unit> =
+        networkCallHandler.call { guitarApiService.deleteGuitar(id) }
 
     fun getGuitarById(id: Long): Flow<NetworkResult<GuitarResponseDto>> {
         return networkCallHandler.callAsFlow {
@@ -41,18 +35,6 @@ class GuitarRepository @Inject constructor(
     fun getAllGuitarsUser(): Flow<NetworkResult<List<GuitarResponseDto>>> {
         return networkCallHandler.callAsFlow {
             guitarApiService.getAllGuitarsUser()
-        }
-    }
-
-    fun getAllGuitarsAdmin(): Flow<NetworkResult<List<GuitarResponseDto>>> {
-        return networkCallHandler.callAsFlow {
-            guitarApiService.getAllGuitarsAdmin()
-        }
-    }
-
-    fun deleteGuitarAdmin(id: Long): Flow<NetworkResult<Unit>> {
-        return networkCallHandler.callAsFlow {
-            guitarApiService.deleteGuitarAdmin(id)
         }
     }
 }

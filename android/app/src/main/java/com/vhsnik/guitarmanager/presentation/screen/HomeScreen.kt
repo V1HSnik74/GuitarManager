@@ -79,6 +79,7 @@ fun HomeScreen(
                             it.imageUrl,
                             onSetupClick,
                             {},
+                            {},
                             it.name,
                             "${it.guitar?.brand} ${it.guitar?.model}•" +
                                     "${it.amp?.brand} ${it.amp?.model}",

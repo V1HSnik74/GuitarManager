@@ -13,21 +13,21 @@ import javax.inject.Singleton
 class CabRepository @Inject constructor(
     private val cabApiService: CabApiService,
     private val networkCallHandler: NetworkCallHandler
-){
-    fun addCab(request: CabRequestDto): Flow<NetworkResult<CabResponseDto>> {
-        return networkCallHandler.callAsFlow {
+) {
+    suspend fun addCab(request: CabRequestDto): NetworkResult<CabResponseDto> {
+        return networkCallHandler.call {
             cabApiService.addCab(request)
         }
     }
 
-    fun updateCab(request: CabRequestDto, id: Long): Flow<NetworkResult<CabResponseDto>> {
-        return networkCallHandler.callAsFlow {
+    suspend fun updateCab(request: CabRequestDto, id: Long): NetworkResult<CabResponseDto> {
+        return networkCallHandler.call {
             cabApiService.updateCab(request, id)
         }
     }
 
-    fun deleteCab(id: Long): Flow<NetworkResult<Unit>> {
-        return networkCallHandler.callAsFlow {
+    suspend fun deleteCab(id: Long): NetworkResult<Unit> {
+        return networkCallHandler.call {
             cabApiService.deleteCab(id)
         }
     }
@@ -41,18 +41,6 @@ class CabRepository @Inject constructor(
     fun getAllCabsUser(): Flow<NetworkResult<List<CabResponseDto>>> {
         return networkCallHandler.callAsFlow {
             cabApiService.getAllCabsUser()
-        }
-    }
-
-    fun getAllCabsAdmin(): Flow<NetworkResult<List<CabResponseDto>>> {
-        return networkCallHandler.callAsFlow {
-            cabApiService.getAllCabsAdmin()
-        }
-    }
-
-    fun deleteCabAdmin(id: Long): Flow<NetworkResult<Unit>> {
-        return networkCallHandler.callAsFlow {
-            cabApiService.deleteCabAdmin(id)
         }
     }
 }

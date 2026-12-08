@@ -44,24 +44,26 @@ fun TopBarButton(onClick: () -> Unit, icon: ImageVector, contentDesc: String) {
         } else MaterialTheme.colorScheme.surfaceContainerHigh.copy(0.8f),
         animationSpec = tween(durationMillis = 120, easing = FastOutSlowInEasing)
     )
-    IconButton(
-        onClick,
-        interactionSource = interactionSource,
-        modifier = Modifier
-            .size(40.dp)
-            .clip(CircleShape)
-            .background(containerColor)
-            .border(
-                1.dp, MaterialTheme.colorScheme.outlineVariant.copy(0.4f),
-                CircleShape
+    CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 0.dp) {
+        IconButton(
+            onClick,
+            interactionSource = interactionSource,
+            modifier = Modifier
+                .size(36.dp)
+                .clip(CircleShape)
+                .background(containerColor)
+                .border(
+                    1.dp, MaterialTheme.colorScheme.outlineVariant.copy(0.4f),
+                    CircleShape
+                )
+        ) {
+            Icon(
+                icon,
+                contentDesc,
+                tint = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.size(20.dp)
             )
-    ) {
-        Icon(
-            icon,
-            contentDesc,
-            tint = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.size(20.dp)
-        )
+        }
     }
 }
 

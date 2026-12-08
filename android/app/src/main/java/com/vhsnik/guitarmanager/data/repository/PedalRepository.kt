@@ -14,20 +14,20 @@ class PedalRepository @Inject constructor(
     private val pedalApiService: PedalApiService,
     private val networkCallHandler: NetworkCallHandler
 ) {
-    fun addPedal(request: PedalRequestDto): Flow<NetworkResult<PedalResponseDto>> {
-        return networkCallHandler.callAsFlow {
+    suspend fun addPedal(request: PedalRequestDto): NetworkResult<PedalResponseDto> {
+        return networkCallHandler.call {
             pedalApiService.addPedal(request)
         }
     }
 
-    fun updatePedal(request: PedalRequestDto, id: Long): Flow<NetworkResult<PedalResponseDto>> {
-        return networkCallHandler.callAsFlow {
+    suspend fun updatePedal(request: PedalRequestDto, id: Long): NetworkResult<PedalResponseDto> {
+        return networkCallHandler.call {
             pedalApiService.updatePedal(request, id)
         }
     }
 
-    fun deletePedal(id: Long): Flow<NetworkResult<Unit>> {
-        return networkCallHandler.callAsFlow {
+    suspend fun deletePedal(id: Long): NetworkResult<Unit> {
+        return networkCallHandler.call {
             pedalApiService.deletePedal(id)
         }
     }
@@ -41,18 +41,6 @@ class PedalRepository @Inject constructor(
     fun getAllPedalsUser(): Flow<NetworkResult<List<PedalResponseDto>>> {
         return networkCallHandler.callAsFlow {
             pedalApiService.getAllPedalsUser()
-        }
-    }
-
-    fun getAllPedalsAdmin(): Flow<NetworkResult<List<PedalResponseDto>>> {
-        return networkCallHandler.callAsFlow {
-            pedalApiService.getAllPedalsAdmin()
-        }
-    }
-
-    fun deletePedalAdmin(id: Long): Flow<NetworkResult<Unit>> {
-        return networkCallHandler.callAsFlow {
-            pedalApiService.deletePedalAdmin(id)
         }
     }
 }

@@ -10,6 +10,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.sync.Mutex
@@ -55,7 +56,11 @@ class NetworkCallHandler @Inject constructor(
         val http = e as? HttpException
         if (http?.code() == 401) {
             mutex.withLock {
-                val newRetryData = try { block() } catch (e: Exception) { null }
+                val newRetryData = try {
+                    block()
+                } catch (e: Exception) {
+                    null
+                }
                 if (newRetryData != null) {
                     emit(NetworkResult.Success(newRetryData))
                     return@catch
@@ -65,6 +70,7 @@ class NetworkCallHandler @Inject constructor(
                     val refreshResponse = try {
                         authApiService.refresh(RefreshRequestDto(refreshToken))
                     } catch (e: Exception) {
+                        if (e is HttpException && e.code() == 401) tokenDataStore.clear()
                         null
                     }
                     if (refreshResponse != null) {
@@ -72,10 +78,16 @@ class NetworkCallHandler @Inject constructor(
                             refreshResponse.accessToken,
                             refreshResponse.refreshToken
                         )
-                        val retryData = block()
-                        emit(NetworkResult.Success(retryData))
-                        return@catch
-                    } else tokenDataStore.clear()
+                        val retryData = try {
+                            block()
+                        } catch (e: Exception) {
+                            null
+                        }
+                        if (retryData != null) {
+                            emit(NetworkResult.Success(retryData))
+                            return@catch
+                        }
+                    }
                 }
             }
         }
@@ -83,6 +95,9 @@ class NetworkCallHandler @Inject constructor(
         val backendMessage = parseBackendErrorMessage(http)
         emit(NetworkResult.Error(e, code, backendMessage))
     }.distinctUntilChanged()
+
+    suspend fun <T> call(block: suspend () -> T): NetworkResult<T> =
+        callAsFlow(block = block).first { it !is NetworkResult.Loading }
 
     private fun backoff(base: Long, attempt: Long): Long {
         val factor = 1L shl attempt.toInt()

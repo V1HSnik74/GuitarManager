@@ -14,20 +14,20 @@ class AmpRepository @Inject constructor(
     private val ampApiService: AmpApiService,
     private val networkCallHandler: NetworkCallHandler
 ) {
-    fun addAmp(request: AmpRequestDto): Flow<NetworkResult<AmpResponseDto>> {
-        return networkCallHandler.callAsFlow {
+    suspend fun addAmp(request: AmpRequestDto): NetworkResult<AmpResponseDto> {
+        return networkCallHandler.call {
             ampApiService.addAmp(request)
         }
     }
 
-    fun updateAmp(request: AmpRequestDto, id: Long): Flow<NetworkResult<AmpResponseDto>> {
-        return networkCallHandler.callAsFlow {
+    suspend fun updateAmp(request: AmpRequestDto, id: Long): NetworkResult<AmpResponseDto> {
+        return networkCallHandler.call {
             ampApiService.updateAmp(request, id)
         }
     }
 
-    fun deleteAmp(id: Long): Flow<NetworkResult<Unit>> {
-        return networkCallHandler.callAsFlow {
+    suspend fun deleteAmp(id: Long): NetworkResult<Unit> {
+        return networkCallHandler.call {
             ampApiService.deleteAmp(id)
         }
     }
@@ -41,18 +41,6 @@ class AmpRepository @Inject constructor(
     fun getAllAmpsUser(): Flow<NetworkResult<List<AmpResponseDto>>> {
         return networkCallHandler.callAsFlow {
             ampApiService.getAllAmpsUser()
-        }
-    }
-
-    fun getAllAmpsAdmin(): Flow<NetworkResult<List<AmpResponseDto>>> {
-        return networkCallHandler.callAsFlow {
-            ampApiService.getAllAmpsAdmin()
-        }
-    }
-
-    fun deleteAmpAdmin(id: Long): Flow<NetworkResult<Unit>> {
-        return networkCallHandler.callAsFlow {
-            ampApiService.deleteAmpAdmin(id)
         }
     }
 }

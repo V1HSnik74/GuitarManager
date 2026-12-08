@@ -82,7 +82,7 @@ fun SetupsScreen(
                     items(setupsUiState.setupsList, key = { it.id }) {
                         EquipmentSetupCard(
                             it.imageUrl, onSetupClick,
-                            {}, it.name,
+                            {}, {}, it.name,
                             "${it.guitar?.brand} ${it.guitar?.model}•" +
                                     "${it.amp?.brand} ${it.amp?.model}",
                             R.drawable.setup_mock
