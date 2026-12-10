@@ -16,12 +16,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import com.vhsnik.guitarmanager.presentation.components.*
 import com.vhsnik.guitarmanager.presentation.screen.*
+import com.vhsnik.guitarmanager.presentation.screen.detailsScreens.GuitarDetailsScreen
 import com.vhsnik.guitarmanager.presentation.viewModel.*
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.launch
@@ -32,6 +35,10 @@ sealed class Screen(val route: String) {
     object Home : Screen("HomeScreen")
     object Setups : Screen("SetupsScreen")
     object Equipment : Screen("EquipmentScreen")
+    object GuitarDetails : Screen("GuitarDetailsScreen/{id}")
+    object AmpDetails : Screen("AmpDetailsScreen/{id}")
+    object CabDetails : Screen("CabDetailsScreen/{id}")
+    object PedalDetails : Screen("PedalDetailsScreen/{id}")
 }
 
 @Composable
@@ -68,6 +75,12 @@ fun AppNavigation(mainViewModel: MainViewModel = hiltViewModel()) {
         Screen.Home.route,
         Screen.Setups.route,
         Screen.Equipment.route
+    )
+    val showTopBarVar2 = isAuthorized == true && currentRoute in listOf(
+        Screen.AmpDetails.route,
+        Screen.CabDetails.route,
+        Screen.GuitarDetails.route,
+        Screen.PedalDetails.route
     )
     var isSearchActive by remember { mutableStateOf(false) }
     val coroutineScope = rememberCoroutineScope()
@@ -107,8 +120,10 @@ fun AppNavigation(mainViewModel: MainViewModel = hiltViewModel()) {
             }
         },
         snackbarHost = {
-            SnackbarHost(globalSnackbarHostState,
-                modifier = Modifier.padding(horizontal = 20.dp)) {
+            SnackbarHost(
+                globalSnackbarHostState,
+                modifier = Modifier.padding(horizontal = 20.dp)
+            ) {
                 val visuals = it.visuals as? ErrorToastVisuals
                 ErrorToast(
                     visuals?.title ?: "Ошибка",
@@ -192,12 +207,31 @@ fun AppNavigation(mainViewModel: MainViewModel = hiltViewModel()) {
 
             composable(Screen.Equipment.route) {
                 val equipmentViewModel: EquipmentViewModel = hiltViewModel()
-                ShowErrorsEquipment (
+                ShowErrorsEquipment(
                     equipmentViewModel.errorEvents,
                     "Ошибка загрузки оборудования",
                     showSnackbar
                 )
-                EquipmentScreen(isSearchActive, {})
+                EquipmentScreen(isSearchActive, { id, type ->
+                    val targetRoute = when (type) {
+                        "Гитара" -> "GuitarDetailsScreen/$id"
+                        "Усилитель" -> "AmpDetailsScreen/$id"
+                        "Кабинет" -> "CabDetailsScreen/$id"
+                        else -> "PedalDetailsScreen/$id"
+                    }
+                    navController.navigate(targetRoute)
+                })
+            }
+
+            composable(
+                Screen.GuitarDetails.route,
+                arguments = listOf(navArgument("id") { NavType.LongType })
+            ) {
+                val guitarDetailsViewModel: GuitarDetailsViewModel = hiltViewModel()
+                ShowErrors(guitarDetailsViewModel.errorEvents,
+                    "Ошибка загрузки данных гитары",
+                    showSnackbar)
+                GuitarDetailsScreen({}, guitarDetailsViewModel)
             }
         }
     }

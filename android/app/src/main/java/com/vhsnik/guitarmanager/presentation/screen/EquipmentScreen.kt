@@ -104,7 +104,7 @@ private fun Any.toDisplayItem(): EquipmentDisplayItem? = when (this) {
 @Composable
 fun EquipmentScreen(
     isSearchBarVisible: Boolean,
-    onEquipmentClick: () -> Unit,
+    onEquipmentClick: (id: Long, type: String) -> Unit,
     equipmentViewModel: EquipmentViewModel = hiltViewModel()
 ) {
     var selectedTab by remember { mutableStateOf(EquipmentTabs.ALL) }
@@ -175,7 +175,7 @@ fun EquipmentScreen(
                         displayItems,
                         key = { "${it.subtitle}:${it.id}" }) {
                         EquipmentSetupCard(
-                            it.imageUrl, onEquipmentClick,
+                            it.imageUrl, {onEquipmentClick(it.id, it.subtitle)},
                             {
                                 idToEdit = it.id
                                 currentSheet = when (it.subtitle) {
