@@ -38,14 +38,20 @@ fun SheetTemplate(
     description: String,
     imageUrl: String,
     placeholders: Placeholders,
+    isLoading: Boolean,
     onSave: (brand: String, model: String, description: String?, uri: Uri?) -> Unit,
     content: @Composable () -> Unit,
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val currentIsLoading by rememberUpdatedState(isLoading)
+    val sheetState = rememberModalBottomSheetState(
+        skipPartiallyExpanded = true,
+        confirmValueChange = { !(it == SheetValue.Hidden && currentIsLoading) })
     val scope = rememberCoroutineScope()
     val closeAnimation: () -> Unit = {
-        scope.launch { sheetState.hide() }.invokeOnCompletion {
-            if (!sheetState.isVisible) onDismiss()
+        if (!currentIsLoading) {
+            scope.launch { sheetState.hide() }.invokeOnCompletion {
+                if (!sheetState.isVisible) onDismiss()
+            }
         }
     }
     var brand by remember { mutableStateOf(brand) }
@@ -56,7 +62,7 @@ fun SheetTemplate(
         ActivityResultContracts.PickVisualMedia()
     ) { it?.let { uri = it } }
     ModalBottomSheet(
-        onDismiss, sheetState = sheetState,
+        {if (!currentIsLoading) onDismiss()}, sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
         dragHandle = {
@@ -115,9 +121,9 @@ fun SheetTemplate(
                 "Описание", placeholders.description
             )
             BigButtonGreen(
-                "Сохранить $entityName",
-                {onSave(brand, model, description, uri)},
-                isEnabled = brand.isNotEmpty() && model.isNotEmpty()
+                if (isLoading) "Сохранение..." else "Сохранить $entityName",
+                { onSave(brand, model, description, uri) },
+                isEnabled = brand.isNotEmpty() && model.isNotEmpty() && !isLoading
             )
         }
     }

@@ -17,12 +17,18 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import javax.inject.Inject
 
 data class EquipmentUiState(
-    val isLoading: Boolean = true,
+    val isScreenLoading: Boolean = true,
+    val isOperationLoading: Boolean = false,
     val guitars: List<GuitarResponseDto> = emptyList(),
     val amps: List<AmpResponseDto> = emptyList(),
     val pedals: List<PedalResponseDto> = emptyList(),
     val cabs: List<CabResponseDto> = emptyList(),
     val allEquipment: List<Any> = emptyList()
+)
+
+data class UiEvents(
+    val error: String? = null,
+    val success: Boolean = false
 )
 
 @HiltViewModel
@@ -32,10 +38,10 @@ class EquipmentViewModel @Inject constructor(
     private val pedalRepository: PedalRepository,
     private val cabRepository: CabRepository,
     private val cloudinaryRepository: CloudinaryRepository,
-    @ApplicationContext private val context: Context
+    @param:ApplicationContext private val context: Context
 ) : ViewModel() {
-    private val _errorEvents = MutableSharedFlow<String>()
-    val errorEvents: SharedFlow<String> = _errorEvents.asSharedFlow()
+    private val _errorEvents = MutableSharedFlow<UiEvents>()
+    val errorEvents: SharedFlow<UiEvents> = _errorEvents.asSharedFlow()
 
     private val _equipmentUiState = MutableStateFlow(EquipmentUiState())
     val equipmentUiState: StateFlow<EquipmentUiState> = _equipmentUiState.asStateFlow()
@@ -64,9 +70,9 @@ class EquipmentViewModel @Inject constructor(
                     ?: (amps as? NetworkResult.Error)?.message
                     ?: (cabs as? NetworkResult.Error)?.message
                     ?: (pedals as? NetworkResult.Error)?.message
-                error?.let { _errorEvents.emit(error) }
+                error?.let { _errorEvents.emit(UiEvents(error, false)) }
                 EquipmentUiState(
-                    isLoading, allGuitars, allAmps, allPedals, allCabs,
+                    isLoading, false, allGuitars, allAmps, allPedals, allCabs,
                     allGuitars + allAmps + allPedals + allCabs
                 )
             }.collect { _equipmentUiState.value = it }
@@ -74,206 +80,183 @@ class EquipmentViewModel @Inject constructor(
     }
 
     fun addGuitar(request: GuitarRequestDto, uri: Uri?) {
-        viewModelScope.launch {
-            val url = uploadPhoto(uri)
-            if (uri != null && url == null) {
-                _errorEvents.emit("Ошибка загрузки фото")
-                return@launch
-            }
-            getStatus(
-                "Ошибка добавления гитары",
-                { guitarRepository.addGuitar(request.copy(imageUrl = url)) }
-            ) { data ->
+        return executeOperation(
+            uri, null, "Ошибка добавления гитары",
+            { guitarRepository.addGuitar(request.copy(imageUrl = it)) },
+            { data ->
                 _equipmentUiState.update {
                     it.copy(guitars = it.guitars + data).withAllEquipment()
                 }
-            }
-        }
+            })
     }
 
     fun updateGuitar(request: GuitarRequestDto, id: Long, uri: Uri?) {
-        viewModelScope.launch {
-            val url = uploadPhoto(uri)
-            if (uri != null && url == null) {
-                _errorEvents.emit("Ошибка загрузки фото")
-                return@launch
-            }
-            val finalUrl = url ?: request.imageUrl
-            getStatus(
-                "Ошибка обновления гитары",
-                { guitarRepository.updateGuitar(request.copy(imageUrl = finalUrl), id) }) { data ->
+        return executeOperation(
+            uri, request.imageUrl, "Ошибка обновления гитары",
+            { guitarRepository.updateGuitar(request.copy(imageUrl = it), id) },
+            { data ->
                 _equipmentUiState.update {
                     it.copy(guitars = it.guitars.map { g -> if (g.id == id) data else g })
                         .withAllEquipment()
                 }
             }
-        }
+        )
     }
 
     fun deleteGuitar(id: Long) {
-        viewModelScope.launch {
-            getStatus("Ошибка удаления гитары", { guitarRepository.deleteGuitar(id) }) { _ ->
+        return executeOperation(
+            null, null, "Ошибка удаления гитары",
+            { guitarRepository.deleteGuitar(id) },
+            { _ ->
                 _equipmentUiState.update {
-                    it.copy(guitars = it.guitars.filterNot { g -> g.id == id }).withAllEquipment()
+                    it.copy(guitars = it.guitars.filterNot { g -> g.id == id })
+                        .withAllEquipment()
                 }
             }
-        }
+        )
     }
 
     fun addAmp(request: AmpRequestDto, uri: Uri?) {
-        viewModelScope.launch {
-            val url = uploadPhoto(uri)
-            if (uri != null && url == null) {
-                _errorEvents.emit("Ошибка загрузки фото")
-                return@launch
-            }
-            getStatus(
-                "Ошибка добавления усилителя",
-                { ampRepository.addAmp(request.copy(imageUrl = url)) }
-            ) { data ->
+        return executeOperation(
+            uri, null, "Ошибка добавления усилителя",
+            { ampRepository.addAmp(request.copy(imageUrl = it)) },
+            { data ->
                 _equipmentUiState.update {
                     it.copy(amps = it.amps + data).withAllEquipment()
                 }
-            }
-        }
+            })
     }
 
     fun updateAmp(request: AmpRequestDto, id: Long, uri: Uri?) {
-        viewModelScope.launch {
-            val url = uploadPhoto(uri)
-            if (uri != null && url == null) {
-                _errorEvents.emit("Ошибка загрузки фото")
-                return@launch
-            }
-            val finalUrl = url ?: request.imageUrl
-            getStatus(
-                "Ошибка обновления усилителя",
-                { ampRepository.updateAmp(request.copy(imageUrl = finalUrl), id) }) { data ->
+        return executeOperation(
+            uri, request.imageUrl, "Ошибка обновления усилителя",
+            { ampRepository.updateAmp(request.copy(imageUrl = it), id) },
+            { data ->
                 _equipmentUiState.update {
                     it.copy(amps = it.amps.map { a -> if (a.id == id) data else a })
                         .withAllEquipment()
                 }
             }
-        }
+        )
     }
 
     fun deleteAmp(id: Long) {
-        viewModelScope.launch {
-            getStatus("Ошибка удаления усилителя", { ampRepository.deleteAmp(id) }) { _ ->
+        return executeOperation(
+            null, null, "Ошибка удаления усилителя",
+            { ampRepository.deleteAmp(id) },
+            { _ ->
                 _equipmentUiState.update {
-                    it.copy(amps = it.amps.filterNot { a -> a.id == id }).withAllEquipment()
+                    it.copy(amps = it.amps.filterNot { a -> a.id == id })
+                        .withAllEquipment()
                 }
             }
-        }
+        )
     }
 
     fun addPedal(request: PedalRequestDto, uri: Uri?) {
-        viewModelScope.launch {
-            val url = uploadPhoto(uri)
-            if (uri != null && url == null) {
-                _errorEvents.emit("Ошибка загрузки фото")
-                return@launch
-            }
-            getStatus(
-                "Ошибка добавления педали",
-                { pedalRepository.addPedal(request.copy(imageUrl = url)) }) { data ->
+        return executeOperation(
+            uri, null, "Ошибка добавления педали",
+            { pedalRepository.addPedal(request.copy(imageUrl = it)) },
+            { data ->
                 _equipmentUiState.update {
                     it.copy(pedals = it.pedals + data).withAllEquipment()
                 }
-            }
-        }
+            })
     }
 
     fun updatePedal(request: PedalRequestDto, id: Long, uri: Uri?) {
-        viewModelScope.launch {
-            val url = uploadPhoto(uri)
-            if (uri != null && url == null) {
-                _errorEvents.emit("Ошибка загрузки фото")
-                return@launch
-            }
-            val finalUrl = url ?: request.imageUrl
-            getStatus(
-                "Ошибка обновления педали",
-                { pedalRepository.updatePedal(request.copy(imageUrl = finalUrl), id) }) { data ->
+        return executeOperation(
+            uri, request.imageUrl, "Ошибка обновления педали",
+            { pedalRepository.updatePedal(request.copy(imageUrl = it), id) },
+            { data ->
                 _equipmentUiState.update {
                     it.copy(pedals = it.pedals.map { p -> if (p.id == id) data else p })
                         .withAllEquipment()
                 }
             }
-        }
+        )
     }
 
     fun deletePedal(id: Long) {
-        viewModelScope.launch {
-            getStatus(
-                "Ошибка удаления педали",
-                { pedalRepository.deletePedal(id) }) { _ ->
+        return executeOperation(
+            null, null, "Ошибка удаления педали",
+            { pedalRepository.deletePedal(id) },
+            { _ ->
                 _equipmentUiState.update {
-                    it.copy(pedals = it.pedals.filterNot { p -> p.id == id }).withAllEquipment()
+                    it.copy(pedals = it.pedals.filterNot { p -> p.id == id })
+                        .withAllEquipment()
                 }
             }
-        }
+        )
     }
 
     fun addCab(request: CabRequestDto, uri: Uri?) {
-        viewModelScope.launch {
-            val url = uploadPhoto(uri)
-            if (uri != null && url == null) {
-                _errorEvents.emit("Ошибка загрузки фото")
-                return@launch
-            }
-            getStatus(
-                "Ошибка добавления кабинета",
-                { cabRepository.addCab(request.copy(imageUrl = url)) }) { data ->
+        return executeOperation(
+            uri, null, "Ошибка добавления кабинета",
+            { cabRepository.addCab(request.copy(imageUrl = it)) },
+            { data ->
                 _equipmentUiState.update {
                     it.copy(cabs = it.cabs + data).withAllEquipment()
                 }
-            }
-        }
+            })
     }
 
     fun updateCab(request: CabRequestDto, id: Long, uri: Uri?) {
-        viewModelScope.launch {
-            val url = uploadPhoto(uri)
-            if (uri != null && url == null) {
-                _errorEvents.emit("Ошибка загрузки фото")
-                return@launch
-            }
-            val finalUrl = url ?: request.imageUrl
-            getStatus(
-                "Ошибка обновления кабинета",
-                { cabRepository.updateCab(request.copy(imageUrl = finalUrl), id) }) { data ->
+        return executeOperation(
+            uri, request.imageUrl, "Ошибка обновления кабинета",
+            { cabRepository.updateCab(request.copy(imageUrl = it), id) },
+            { data ->
                 _equipmentUiState.update {
                     it.copy(cabs = it.cabs.map { c -> if (c.id == id) data else c })
                         .withAllEquipment()
                 }
             }
-        }
+        )
     }
 
     fun deleteCab(id: Long) {
-        viewModelScope.launch {
-            getStatus("Ошибка удаления кабинета",
-                { cabRepository.deleteCab(id)}) {
-                _ -> _equipmentUiState.update {
-                it.copy(cabs = it.cabs.filterNot { c -> c.id == id }).withAllEquipment()
+        return executeOperation(
+            null, null, "Ошибка удаления кабинета",
+            { cabRepository.deleteCab(id) },
+            { _ ->
+                _equipmentUiState.update {
+                    it.copy(cabs = it.cabs.filterNot { c -> c.id == id })
+                        .withAllEquipment()
+                }
             }
-            }
-        }
+        )
     }
 
-    private suspend fun <T> getStatus(
+    private fun <T> executeOperation(
+        uri: Uri? = null,
+        oldUrl: String? = null,
         errorDefaultMsg: String,
-        call: suspend () -> NetworkResult<T>,
+        apiCall: suspend (String?) -> NetworkResult<T>,
         onSuccess: (T) -> Unit
-    ): NetworkResult<T> {
-        val result = call()
-        when (result) {
-            is NetworkResult.Error -> _errorEvents.emit(result.message ?: errorDefaultMsg)
-            is NetworkResult.Success -> onSuccess(result.data)
-            is NetworkResult.Loading -> Unit
+    ) {
+        viewModelScope.launch {
+            _equipmentUiState.update { it.copy(isOperationLoading = true) }
+            val newUrl = if (uri != null) uploadPhoto(uri) else null
+            if (uri != null && newUrl == null) {
+                _equipmentUiState.update { it.copy(isOperationLoading = false) }
+                return@launch
+            }
+            val finalUrl = newUrl ?: oldUrl
+            val result = apiCall(finalUrl)
+            _equipmentUiState.update { it.copy(isOperationLoading = false) }
+            when (result) {
+                is NetworkResult.Error -> {
+                    _errorEvents.emit(UiEvents(result.message ?: errorDefaultMsg, false))
+                }
+
+                is NetworkResult.Success -> {
+                    onSuccess(result.data)
+                    _errorEvents.emit(UiEvents(null, true))
+                }
+
+                is NetworkResult.Loading -> Unit
+            }
         }
-        return result
     }
 
     private fun EquipmentUiState.withAllEquipment(): EquipmentUiState =
@@ -281,10 +264,15 @@ class EquipmentViewModel @Inject constructor(
 
     private suspend fun uploadPhoto(uri: Uri?): String? {
         if (uri == null) return null
-        val photoFile = uriToPhotoPart(context, uri) ?: return null
+        val photoFile = uriToPhotoPart(context, uri)
+        if (photoFile == null) {
+            _errorEvents.emit(UiEvents("Не удалось прочитать файл фото", false))
+            return null
+        }
         return when (val result = cloudinaryRepository.uploadPhoto(photoFile)) {
             is NetworkResult.Error -> {
-                _errorEvents.emit(result.message ?: "Ошибка загрузки фото"); null
+                _errorEvents.emit(UiEvents(result.message ?: "Ошибка загрузки фото", false))
+                null
             }
 
             NetworkResult.Loading -> null

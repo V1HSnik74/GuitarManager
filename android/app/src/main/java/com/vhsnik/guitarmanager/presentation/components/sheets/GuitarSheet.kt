@@ -20,10 +20,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vhsnik.guitarmanager.R
 import com.vhsnik.guitarmanager.data.network.model.GuitarRequestDto
 import com.vhsnik.guitarmanager.data.network.model.GuitarResponseDto
 import com.vhsnik.guitarmanager.presentation.components.TextFieldForm
+import com.vhsnik.guitarmanager.presentation.viewModel.EquipmentViewModel
 
 private val guitarTypes =
     listOf("Страт", "Теле", "Les Paul", "Суперстрат", "SG", "Акустика", "Стрела")
@@ -34,16 +37,24 @@ private val guitarPlaceholders = Placeholders("Ibanez", "RG-421", "", "Фото 
 fun GuitarSheet(
     guitar: GuitarResponseDto?,
     onDismiss: () -> Unit,
-    onSave: (guitarRequest: GuitarRequestDto, uri: Uri?) -> Unit
+    onSave: (guitarRequest: GuitarRequestDto, uri: Uri?) -> Unit,
+    viewModel: EquipmentViewModel = hiltViewModel()
 ) {
     var stringsCount by remember { mutableIntStateOf(guitar?.stringsCount ?: 6) }
     var guitarType by remember { mutableStateOf(guitar?.guitarType.orEmpty()) }
     var pickupType by remember { mutableStateOf(guitar?.pickupType.orEmpty()) }
+    val equipmentUiState by viewModel.equipmentUiState.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) {
+        viewModel.errorEvents.collect {
+            if (it.success) onDismiss()
+        }
+    }
     SheetTemplate(
         onDismiss, "гитару", guitar != null,
         R.drawable.guitar_mock, guitar?.brand.orEmpty(),
         guitar?.model.orEmpty(), guitar?.description.orEmpty(),
         guitar?.imageUrl.orEmpty(), guitarPlaceholders,
+        equipmentUiState.isOperationLoading,
         { b, m, d, u ->
             onSave(
                 GuitarRequestDto(

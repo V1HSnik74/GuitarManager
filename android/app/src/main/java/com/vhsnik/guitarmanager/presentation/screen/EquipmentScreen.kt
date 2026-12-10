@@ -3,7 +3,6 @@ package com.vhsnik.guitarmanager.presentation.screen
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
@@ -25,11 +24,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -40,11 +37,7 @@ import com.vhsnik.guitarmanager.data.network.model.CabResponseDto
 import com.vhsnik.guitarmanager.data.network.model.GuitarResponseDto
 import com.vhsnik.guitarmanager.data.network.model.PedalResponseDto
 import com.vhsnik.guitarmanager.presentation.components.*
-import com.vhsnik.guitarmanager.presentation.components.sheets.AddEquipmentSheet
-import com.vhsnik.guitarmanager.presentation.components.sheets.AmpSheet
-import com.vhsnik.guitarmanager.presentation.components.sheets.CabSheet
-import com.vhsnik.guitarmanager.presentation.components.sheets.GuitarSheet
-import com.vhsnik.guitarmanager.presentation.components.sheets.PedalSheet
+import com.vhsnik.guitarmanager.presentation.components.sheets.*
 import com.vhsnik.guitarmanager.presentation.viewModel.EquipmentViewModel
 
 private enum class EquipmentTabs(val label: String) {
@@ -55,7 +48,7 @@ private enum class EquipmentTabs(val label: String) {
     CABS("Кабинеты")
 }
 
-private data class EquipmentDisplayItem(
+data class EquipmentDisplayItem(
     val id: Long,
     val imageUrl: String?,
     val title: String,
@@ -63,7 +56,7 @@ private data class EquipmentDisplayItem(
     val mockImage: Int
 )
 
-private sealed interface SheetsEquipment {
+sealed interface SheetsEquipment {
     data object AddEquip : SheetsEquipment
     data object Guitar : SheetsEquipment
     data object Amp : SheetsEquipment
@@ -130,6 +123,14 @@ fun EquipmentScreen(
     var currentSheet by remember { mutableStateOf<SheetsEquipment?>(null) }
     var idToEdit by remember { mutableStateOf<Long?>(null) }
     var itemToDelete by remember { mutableStateOf<EquipmentDisplayItem?>(null) }
+    LaunchedEffect(Unit) {
+        equipmentViewModel.errorEvents.collect {
+            if (it.success && itemToDelete != null) {
+                itemToDelete = null
+                currentSheet = null
+            }
+        }
+    }
     Column(
         Modifier
             .fillMaxSize()
@@ -152,7 +153,7 @@ fun EquipmentScreen(
                     value = searchQuery
                 ) { searchQuery = it }
             }
-            if (equipmentUiState.isLoading) {
+            if (equipmentUiState.isScreenLoading) {
                 Box(
                     Modifier
                         .fillMaxWidth()
@@ -193,7 +194,7 @@ fun EquipmentScreen(
                     }
                 }
             }
-            if (!equipmentUiState.isLoading && currentList.isEmpty()) {
+            if (!equipmentUiState.isScreenLoading && currentList.isEmpty()) {
                 Box(
                     Modifier
                         .fillMaxWidth()
@@ -233,9 +234,7 @@ fun EquipmentScreen(
                 { req, uri ->
                     if (amp != null) {
                         equipmentViewModel.updateAmp(req, amp.id, uri)
-                        idToEdit = null
                     } else equipmentViewModel.addAmp(req, uri)
-                    currentSheet = null
                 }) {
                 idToEdit = null
                 currentSheet = null
@@ -252,9 +251,7 @@ fun EquipmentScreen(
                 }) { req, uri ->
                 if (cab != null) {
                     equipmentViewModel.updateCab(req, cab.id, uri)
-                    idToEdit = null
                 } else equipmentViewModel.addCab(req, uri)
-                currentSheet = null
             }
         }
 
@@ -263,13 +260,11 @@ fun EquipmentScreen(
             GuitarSheet(guitar, {
                 idToEdit = null
                 currentSheet = null
-            }) { req, uri ->
+            }, { req, uri ->
                 if (guitar != null) {
                     equipmentViewModel.updateGuitar(req, guitar.id, uri)
-                    idToEdit = null
                 } else equipmentViewModel.addGuitar(req, uri)
-                currentSheet = null
-            }
+            })
         }
 
         SheetsEquipment.Pedal -> {
@@ -280,9 +275,7 @@ fun EquipmentScreen(
             }) { req, uri ->
                 if (pedal != null) {
                     equipmentViewModel.updatePedal(req, pedal.id, uri)
-                    idToEdit = null
                 } else equipmentViewModel.addPedal(req, uri)
-                currentSheet = null
             }
         }
 
@@ -290,15 +283,13 @@ fun EquipmentScreen(
             DeleteDialog({
                 itemToDelete = null
                 currentSheet = null
-            }) {
+            }, equipmentUiState.isOperationLoading) {
                 when (itemToDelete?.subtitle) {
                     "Гитара" -> equipmentViewModel.deleteGuitar(itemToDelete!!.id)
                     "Усилитель" -> equipmentViewModel.deleteAmp(itemToDelete!!.id)
                     "Кабинет" -> equipmentViewModel.deleteCab(itemToDelete!!.id)
                     else -> equipmentViewModel.deletePedal(itemToDelete!!.id)
                 }
-                itemToDelete = null
-                currentSheet = null
             }
         }
 

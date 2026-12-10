@@ -11,10 +11,13 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vhsnik.guitarmanager.R
 import com.vhsnik.guitarmanager.data.network.model.AmpRequestDto
 import com.vhsnik.guitarmanager.data.network.model.AmpResponseDto
 import com.vhsnik.guitarmanager.data.network.model.AmpTypesDto
+import com.vhsnik.guitarmanager.presentation.viewModel.EquipmentViewModel
 
 private val ampPlaceholders = Placeholders("Peavey", "Vypyr 30", "", "Фото усилителя")
 
@@ -22,13 +25,21 @@ private val ampPlaceholders = Placeholders("Peavey", "Vypyr 30", "", "Фото �
 fun AmpSheet(
     amp: AmpResponseDto?,
     onSave: (ampRequest: AmpRequestDto, uri: Uri?) -> Unit,
+    viewModel: EquipmentViewModel = hiltViewModel(),
     onDismiss: () -> Unit
 ) {
     var ampType by remember { mutableStateOf(amp?.ampType ?: AmpTypesDto.HEAD) }
+    val equipmentUiState by viewModel.equipmentUiState.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) {
+        viewModel.errorEvents.collect {
+            if (it.success) onDismiss()
+        }
+    }
     SheetTemplate(
         onDismiss, "усилитель", amp != null,
         R.drawable.amp_mock, amp?.brand.orEmpty(), amp?.model.orEmpty(),
         amp?.description.orEmpty(), amp?.imageUrl.orEmpty(), ampPlaceholders,
+        equipmentUiState.isOperationLoading,
         { brand, model, desc, uri ->
             onSave(
                 AmpRequestDto(

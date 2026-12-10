@@ -16,16 +16,20 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vhsnik.guitarmanager.R
 import com.vhsnik.guitarmanager.data.network.model.PedalRequestDto
 import com.vhsnik.guitarmanager.data.network.model.PedalResponseDto
 import com.vhsnik.guitarmanager.data.network.model.PedalTypesDto
+import com.vhsnik.guitarmanager.presentation.viewModel.EquipmentViewModel
 
 private val pedalPlaceholders = Placeholders("Ibanez", "Tubescreamer", "", "Фото педали")
 
 @Composable
 fun PedalSheet(
     pedal: PedalResponseDto?, onDismiss: () -> Unit,
+    viewModel: EquipmentViewModel = hiltViewModel(),
     onSave: (pedalRequest: PedalRequestDto, uri: Uri?) -> Unit
 ) {
     var selectedPedalType by remember {
@@ -33,10 +37,17 @@ fun PedalSheet(
             pedal?.pedalType ?: PedalTypesDto.OVERDRIVE
         )
     }
+    val equipmentUiState by viewModel.equipmentUiState.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) {
+        viewModel.errorEvents.collect {
+            if (it.success) onDismiss()
+        }
+    }
     SheetTemplate(
         onDismiss, "педаль", pedal != null,
         R.drawable.pedal_mock, pedal?.brand.orEmpty(), pedal?.model.orEmpty(),
         pedal?.description.orEmpty(), pedal?.imageUrl.orEmpty(), pedalPlaceholders,
+        equipmentUiState.isOperationLoading,
         { brand, model, desc, uri ->
             onSave(
                 PedalRequestDto(

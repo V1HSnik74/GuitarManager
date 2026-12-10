@@ -17,9 +17,10 @@ import androidx.compose.ui.window.Dialog
 @Composable
 fun DeleteDialog(
     onDismiss: () -> Unit,
+    isLoading: Boolean,
     onConfirmDelete: () -> Unit
 ) {
-    Dialog(onDismissRequest = onDismiss) {
+    Dialog(onDismissRequest = { if (!isLoading) onDismiss() }) {
         Surface(
             shape = RoundedCornerShape(24.dp),
             color = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -82,7 +83,8 @@ fun DeleteDialog(
                         ),
                         modifier = Modifier
                             .weight(1f)
-                            .height(48.dp)
+                            .height(48.dp),
+                        enabled = !isLoading
                     ) {
                         Text(
                             "Отмена", style = MaterialTheme.typography.labelMedium
@@ -97,10 +99,12 @@ fun DeleteDialog(
                         ),
                         modifier = Modifier
                             .weight(1f)
-                            .height(48.dp)
+                            .height(48.dp),
+                        enabled = !isLoading
                     ) {
                         Text(
-                            "Удалить", style = MaterialTheme.typography.labelMedium
+                            if (isLoading) "Удаление..." else "Удалить",
+                            style = MaterialTheme.typography.labelMedium
                         )
                     }
                 }

@@ -17,7 +17,7 @@ import javax.inject.Singleton
 private val Context.dataStore by preferencesDataStore(name = "auth_tokens")
 @Singleton
 class TokenDataStore @Inject constructor(
-    @ApplicationContext private val context: Context
+    @param:ApplicationContext private val context: Context
 ) {
     companion object {
         private val ACCESS_TOKEN = stringPreferencesKey("access_token")

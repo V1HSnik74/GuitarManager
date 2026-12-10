@@ -13,9 +13,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -107,7 +107,8 @@ fun AppNavigation(mainViewModel: MainViewModel = hiltViewModel()) {
             }
         },
         snackbarHost = {
-            SnackbarHost(globalSnackbarHostState) {
+            SnackbarHost(globalSnackbarHostState,
+                modifier = Modifier.padding(horizontal = 20.dp)) {
                 val visuals = it.visuals as? ErrorToastVisuals
                 ErrorToast(
                     visuals?.title ?: "Ошибка",
@@ -191,7 +192,7 @@ fun AppNavigation(mainViewModel: MainViewModel = hiltViewModel()) {
 
             composable(Screen.Equipment.route) {
                 val equipmentViewModel: EquipmentViewModel = hiltViewModel()
-                ShowErrors(
+                ShowErrorsEquipment (
                     equipmentViewModel.errorEvents,
                     "Ошибка загрузки оборудования",
                     showSnackbar
@@ -211,6 +212,20 @@ private fun ShowErrors(
     LaunchedEffect(Unit) {
         errorEvents.collect {
             onShowError(title, it)
+        }
+    }
+}
+
+@Composable
+private fun ShowErrorsEquipment(
+    errorEvents: SharedFlow<UiEvents>,
+    title: String,
+    onShowError: (String, String) -> Unit
+) {
+    LaunchedEffect(Unit) {
+        errorEvents.collect {
+            if (!it.success && it.error != null)
+                onShowError(title, it.error)
         }
     }
 }
