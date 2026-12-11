@@ -19,22 +19,17 @@ private val cabPlaceholders = Placeholders("Marshall", "1960A", "", "Фото к
 
 @Composable
 fun CabSheet(
-    cab: CabResponseDto? = null, onDismiss: () -> Unit,
-    viewModel: EquipmentViewModel = hiltViewModel(),
+    cab: CabResponseDto? = null,
+    isLoading: Boolean,
+    onDismiss: () -> Unit,
     onSaveCab: (cab: CabRequestDto, uri: Uri?) -> Unit
 ) {
     var speakers by remember { mutableStateOf(cab?.speakers ?: "") }
-    val equipmentUiState by viewModel.equipmentUiState.collectAsStateWithLifecycle()
-    LaunchedEffect(Unit) {
-        viewModel.errorEvents.collect {
-            if (it.success) onDismiss()
-        }
-    }
     SheetTemplate(
         onDismiss, "кабинет", cab != null, R.drawable.cab_mock, cab?.brand.orEmpty(),
         cab?.model.orEmpty(), cab?.description.orEmpty(), cab?.imageUrl.orEmpty(),
         cabPlaceholders,
-        equipmentUiState.isOperationLoading,
+        isLoading,
         { brand, model, description, uri ->
             onSaveCab(CabRequestDto(brand, model, speakers, description, cab?.imageUrl), uri)
         }

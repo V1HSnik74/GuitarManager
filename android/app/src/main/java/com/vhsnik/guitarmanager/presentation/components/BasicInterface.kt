@@ -235,5 +235,6 @@ fun TopBarVar2(onBackClick: () -> Unit, label: String) {
             modifier = Modifier.weight(1f),
             textAlign = TextAlign.Center
         )
+        Spacer(Modifier.size(36.dp))
     }
 }

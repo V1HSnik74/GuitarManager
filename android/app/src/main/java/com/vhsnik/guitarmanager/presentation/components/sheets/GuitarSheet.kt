@@ -36,25 +36,19 @@ private val guitarPlaceholders = Placeholders("Ibanez", "RG-421", "", "Фото 
 @Composable
 fun GuitarSheet(
     guitar: GuitarResponseDto?,
+    isLoading: Boolean,
     onDismiss: () -> Unit,
-    onSave: (guitarRequest: GuitarRequestDto, uri: Uri?) -> Unit,
-    viewModel: EquipmentViewModel = hiltViewModel()
+    onSave: (guitarRequest: GuitarRequestDto, uri: Uri?) -> Unit
 ) {
     var stringsCount by remember { mutableIntStateOf(guitar?.stringsCount ?: 6) }
     var guitarType by remember { mutableStateOf(guitar?.guitarType.orEmpty()) }
     var pickupType by remember { mutableStateOf(guitar?.pickupType.orEmpty()) }
-    val equipmentUiState by viewModel.equipmentUiState.collectAsStateWithLifecycle()
-    LaunchedEffect(Unit) {
-        viewModel.errorEvents.collect {
-            if (it.success) onDismiss()
-        }
-    }
     SheetTemplate(
         onDismiss, "гитару", guitar != null,
         R.drawable.guitar_mock, guitar?.brand.orEmpty(),
         guitar?.model.orEmpty(), guitar?.description.orEmpty(),
         guitar?.imageUrl.orEmpty(), guitarPlaceholders,
-        equipmentUiState.isOperationLoading,
+        isLoading,
         { b, m, d, u ->
             onSave(
                 GuitarRequestDto(

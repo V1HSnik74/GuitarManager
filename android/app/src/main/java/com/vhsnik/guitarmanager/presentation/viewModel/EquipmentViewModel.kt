@@ -4,9 +4,11 @@ import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.vhsnik.guitarmanager.data.network.ImagePartMapper
 import com.vhsnik.guitarmanager.data.network.NetworkResult
 import com.vhsnik.guitarmanager.data.network.model.*
 import com.vhsnik.guitarmanager.data.repository.*
+import com.vhsnik.guitarmanager.presentation.components.EquipmentType
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.*
@@ -23,12 +25,19 @@ data class EquipmentUiState(
     val amps: List<AmpResponseDto> = emptyList(),
     val pedals: List<PedalResponseDto> = emptyList(),
     val cabs: List<CabResponseDto> = emptyList(),
-    val allEquipment: List<Any> = emptyList()
+    val allEquipment: List<EquipmentItem> = emptyList()
 )
 
 data class UiEvents(
     val error: String? = null,
     val success: Boolean = false
+)
+
+data class EquipmentItem(
+    val id: Long,
+    val type: EquipmentType,
+    val title: String,
+    val imageUrl: String?
 )
 
 @HiltViewModel
@@ -38,7 +47,7 @@ class EquipmentViewModel @Inject constructor(
     private val pedalRepository: PedalRepository,
     private val cabRepository: CabRepository,
     private val cloudinaryRepository: CloudinaryRepository,
-    @param:ApplicationContext private val context: Context
+    private val imagePartMapper: ImagePartMapper
 ) : ViewModel() {
     private val _errorEvents = MutableSharedFlow<UiEvents>()
     val errorEvents: SharedFlow<UiEvents> = _errorEvents.asSharedFlow()
@@ -72,9 +81,8 @@ class EquipmentViewModel @Inject constructor(
                     ?: (pedals as? NetworkResult.Error)?.message
                 error?.let { _errorEvents.emit(UiEvents(error, false)) }
                 EquipmentUiState(
-                    isLoading, false, allGuitars, allAmps, allPedals, allCabs,
-                    allGuitars + allAmps + allPedals + allCabs
-                )
+                    isLoading, false, allGuitars, allAmps, allPedals, allCabs
+                ).withAllEquipment()
             }.collect { _equipmentUiState.value = it }
         }
     }
@@ -260,11 +268,42 @@ class EquipmentViewModel @Inject constructor(
     }
 
     private fun EquipmentUiState.withAllEquipment(): EquipmentUiState =
-        copy(allEquipment = guitars + amps + pedals + cabs)
+        copy(
+            allEquipment = (
+                    guitars.map {
+                        EquipmentItem(
+                            it.id,
+                            EquipmentType.GUITAR,
+                            "${it.brand} ${it.model}",
+                            it.imageUrl
+                        )
+                    } + amps.map {
+                        EquipmentItem(
+                            it.id,
+                            EquipmentType.AMP,
+                            "${it.brand} ${it.model}",
+                            it.imageUrl
+                        )
+                    } + pedals.map {
+                        EquipmentItem(
+                            it.id,
+                            EquipmentType.PEDAL,
+                            "${it.brand} ${it.model}",
+                            it.imageUrl
+                        )
+                    } + cabs.map {
+                        EquipmentItem(
+                            it.id,
+                            EquipmentType.CAB,
+                            "${it.brand} ${it.model}",
+                            it.imageUrl
+                        )
+                    }
+                    ).sortedBy { it.title.lowercase() })
 
     private suspend fun uploadPhoto(uri: Uri?): String? {
         if (uri == null) return null
-        val photoFile = uriToPhotoPart(context, uri)
+        val photoFile = imagePartMapper.uriToPhotoPart(uri)
         if (photoFile == null) {
             _errorEvents.emit(UiEvents("Не удалось прочитать файл фото", false))
             return null
@@ -278,17 +317,5 @@ class EquipmentViewModel @Inject constructor(
             NetworkResult.Loading -> null
             is NetworkResult.Success -> result.data.imageUrl
         }
-    }
-
-    private fun uriToPhotoPart(context: Context, uri: Uri): MultipartBody.Part? {
-        val resolver = context.contentResolver
-        val mime = resolver.getType(uri) ?: "image/*"
-        val bytes =
-            resolver.openInputStream(uri)?.use { it.readBytes() } ?: return null
-        return MultipartBody.Part.createFormData(
-            "file",
-            "${System.currentTimeMillis()}photo.jpg",
-            bytes.toRequestBody(mime.toMediaType())
-        )
     }
 }

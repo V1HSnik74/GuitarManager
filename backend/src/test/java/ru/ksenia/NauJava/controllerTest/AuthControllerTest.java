@@ -241,8 +241,10 @@ public class AuthControllerTest {
         RefreshRequest request = new RefreshRequest("old-raw-refresh");
         RefreshToken rotated = new RefreshToken();
         rotated.setUser(user);
+        rotated.setRawToken("refresh-raw");
         when(refreshTokenService.rotate("old-raw-refresh")).thenReturn(rotated);
-        stubTokenCreation();
+        when(jwtService.generateToken(user.getEmail())).thenReturn("access-jwt");
+        when(jwtService.getExpiration()).thenReturn(900000L);
         RestAssuredMockMvc.given().contentType(ContentType.JSON).body(request)
                 .when().post("/api/auth/refresh")
                 .then().statusCode(200)
@@ -250,6 +252,7 @@ public class AuthControllerTest {
                 .body("refreshToken", equalTo("refresh-raw"))
                 .body("expiresIn", equalTo(900));
         verify(refreshTokenService).rotate("old-raw-refresh");
+        verify(refreshTokenService, never()).create(any());
     }
 
     @Test

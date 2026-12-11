@@ -18,8 +18,6 @@ import ru.ksenia.NauJava.security.JwtService;
 import ru.ksenia.NauJava.service.interfaces.RefreshTokenService;
 import ru.ksenia.NauJava.service.interfaces.UserService;
 
-import java.util.Map;
-
 @RestController
 @RequestMapping("/api/auth")
 public class AuthController {
@@ -56,7 +54,7 @@ public class AuthController {
     @PostMapping("/refresh")
     public AuthResponse refresh(@Valid @RequestBody RefreshRequest request) {
         RefreshToken rotated = refreshTokenService.rotate(request.refreshToken());
-        return createTokens(rotated.getUser());
+        return buildAuthResponse(rotated.getUser(), rotated);
     }
 
     @PostMapping("/logout")
@@ -66,9 +64,13 @@ public class AuthController {
     }
 
     private AuthResponse createTokens(User user) {
-        String accessToken = jwtService.generateToken(user.getEmail());
         RefreshToken refreshToken = refreshTokenService.create(user);
-        return new AuthResponse(accessToken, refreshToken.getRawToken(), jwtService.getExpiration() / 1000);
+        return buildAuthResponse(user, refreshToken);
+    }
+
+    private AuthResponse buildAuthResponse(User user, RefreshToken refreshToken) {
+        String accessToken = jwtService.generateToken(user.getEmail());
+        return new AuthResponse(accessToken, refreshToken.getRawToken(), jwtService.getExpiration() /1000);
     }
 
 }

@@ -24,22 +24,16 @@ private val ampPlaceholders = Placeholders("Peavey", "Vypyr 30", "", "Фото �
 @Composable
 fun AmpSheet(
     amp: AmpResponseDto?,
+    isLoading: Boolean,
     onSave: (ampRequest: AmpRequestDto, uri: Uri?) -> Unit,
-    viewModel: EquipmentViewModel = hiltViewModel(),
     onDismiss: () -> Unit
 ) {
     var ampType by remember { mutableStateOf(amp?.ampType ?: AmpTypesDto.HEAD) }
-    val equipmentUiState by viewModel.equipmentUiState.collectAsStateWithLifecycle()
-    LaunchedEffect(Unit) {
-        viewModel.errorEvents.collect {
-            if (it.success) onDismiss()
-        }
-    }
     SheetTemplate(
         onDismiss, "усилитель", amp != null,
         R.drawable.amp_mock, amp?.brand.orEmpty(), amp?.model.orEmpty(),
         amp?.description.orEmpty(), amp?.imageUrl.orEmpty(), ampPlaceholders,
-        equipmentUiState.isOperationLoading,
+        isLoading,
         { brand, model, desc, uri ->
             onSave(
                 AmpRequestDto(

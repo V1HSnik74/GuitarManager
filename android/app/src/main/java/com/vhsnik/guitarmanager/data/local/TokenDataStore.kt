@@ -5,12 +5,10 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.onEach
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -29,15 +27,8 @@ class TokenDataStore @Inject constructor(
 
     val accessTokenFlow: Flow<String?> = context.dataStore.data.map {
             preferences -> preferences[ACCESS_TOKEN]
-    }
+    }.onEach { cachedAccessToken = it }
 
-    init {
-        CoroutineScope(Dispatchers.IO).launch {
-            accessTokenFlow.collect {
-                cachedAccessToken = it
-            }
-        }
-    }
 
     fun getCachedAccessToken(): String? = cachedAccessToken
 

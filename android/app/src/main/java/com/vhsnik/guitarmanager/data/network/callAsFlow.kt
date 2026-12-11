@@ -33,71 +33,82 @@ class NetworkCallHandler @Inject constructor(
         maxRetries: Int = 3,
         baseDelayMs: Long = 500L,
         retryHttp5xx: Boolean = true,
+        allowRefresh: Boolean = true,
         block: suspend () -> T
-    ): Flow<NetworkResult<T>> = flow {
-        emit(NetworkResult.Loading)
-        val data = block()
-        emit(NetworkResult.Success(data))
-    }.retryWhen { cause, attempt ->
-        if (cause is CancellationException) return@retryWhen false
-        val http = cause as? HttpException
-        val retriable = when {
-            cause is IOException -> true
-            http != null && http.code() in 500..599 -> retryHttp5xx
-            else -> false
-        }
-        val moreTries = attempt < maxRetries
-        if (retriable && moreTries) {
-            delay(backoff(baseDelayMs, attempt).milliseconds)
-            true
-        } else false
-    }.catch { e ->
-        if (e is CancellationException) throw e
-        val http = e as? HttpException
-        if (http?.code() == 401) {
-            mutex.withLock {
-                val newRetryData = try {
-                    block()
-                } catch (e: Exception) {
-                    null
+    ): Flow<NetworkResult<T>> {
+        var tokenUsed: String? = null
+        return flow {
+            emit(NetworkResult.Loading)
+            tokenUsed = tokenDataStore.getAccessToken()
+            val data = block()
+            emit(NetworkResult.Success(data))
+        }.retryWhen { cause, attempt ->
+            if (cause is CancellationException) return@retryWhen false
+            val http = cause as? HttpException
+            val retriable = when {
+                cause is IOException -> true
+                http != null && http.code() in 500..599 -> retryHttp5xx
+                else -> false
+            }
+            val moreTries = attempt < maxRetries
+            if (retriable && moreTries) {
+                delay(backoff(baseDelayMs, attempt).milliseconds)
+                true
+            } else false
+        }.catch { e ->
+            if (e is CancellationException) throw e
+            val http = e as? HttpException
+            if (allowRefresh && http?.code() == 401) {
+                val refreshed = mutex.withLock {
+                    val currentToken = tokenDataStore.getAccessToken()
+                    !currentToken.isNullOrEmpty() && currentToken != tokenUsed || refreshTokensLocked()
                 }
-                if (newRetryData != null) {
-                    emit(NetworkResult.Success(newRetryData))
-                    return@catch
-                }
-                val refreshToken = tokenDataStore.getRefreshToken()
-                if (!refreshToken.isNullOrEmpty()) {
-                    val refreshResponse = try {
-                        authApiService.refresh(RefreshRequestDto(refreshToken))
-                    } catch (e: Exception) {
-                        if (e is HttpException && e.code() == 401) tokenDataStore.clear()
-                        null
-                    }
-                    if (refreshResponse != null) {
-                        tokenDataStore.saveTokens(
-                            refreshResponse.accessToken,
-                            refreshResponse.refreshToken
+                if (refreshed) {
+                    try {
+                        emit(NetworkResult.Success(block()))
+                        return@catch
+                    } catch (retryEx: Exception) {
+                        if (retryEx is CancellationException) throw retryEx
+                        val retryHttp = retryEx as? HttpException
+                        emit(
+                            NetworkResult.Error(
+                                retryEx,
+                                retryHttp?.code(),
+                                parseBackendErrorMessage(retryHttp)
+                            )
                         )
-                        val retryData = try {
-                            block()
-                        } catch (e: Exception) {
-                            null
-                        }
-                        if (retryData != null) {
-                            emit(NetworkResult.Success(retryData))
-                            return@catch
-                        }
+                        return@catch
                     }
                 }
             }
-        }
-        val code = http?.code()
-        val backendMessage = parseBackendErrorMessage(http)
-        emit(NetworkResult.Error(e, code, backendMessage))
-    }.distinctUntilChanged()
+            val code = http?.code()
+            val backendMessage = parseBackendErrorMessage(http)
+            emit(NetworkResult.Error(e, code, backendMessage))
+        }.distinctUntilChanged()
+    }
 
-    suspend fun <T> call(block: suspend () -> T): NetworkResult<T> =
-        callAsFlow(block = block).first { it !is NetworkResult.Loading }
+    suspend fun <T> call(
+        allowRefresh: Boolean = true,
+        block: suspend () -> T
+    ): NetworkResult<T> =
+        callAsFlow(allowRefresh = allowRefresh, block = block)
+            .first { it !is NetworkResult.Loading }
+
+    private suspend fun refreshTokensLocked(): Boolean {
+        val refreshToken = tokenDataStore.getRefreshToken() ?: return false
+        return try {
+            val refreshResponse = authApiService.refresh(RefreshRequestDto(refreshToken))
+            tokenDataStore.saveTokens(
+                refreshResponse.accessToken,
+                refreshResponse.refreshToken
+            )
+            true
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            if (e is HttpException && e.code() == 401) tokenDataStore.clear()
+            false
+        }
+    }
 
     private fun backoff(base: Long, attempt: Long): Long {
         val factor = 1L shl attempt.toInt()

@@ -21,7 +21,7 @@ class AuthRepository @Inject constructor(
     private val networkCallHandler: NetworkCallHandler
 ) {
     fun register(request: RegisterRequestDto): Flow<NetworkResult<AuthResponseDto>> {
-        return networkCallHandler.callAsFlow { authApiService.register(request) }
+        return networkCallHandler.callAsFlow(allowRefresh = false) { authApiService.register(request) }
             .onEach {
                 if (it is NetworkResult.Success) {
                     tokenDataStore.saveTokens(it.data.accessToken, it.data.refreshToken)
@@ -30,7 +30,7 @@ class AuthRepository @Inject constructor(
     }
 
     fun login(request: LoginRequestDto): Flow<NetworkResult<AuthResponseDto>> {
-        return networkCallHandler.callAsFlow { authApiService.login(request) }
+        return networkCallHandler.callAsFlow(allowRefresh = false) { authApiService.login(request) }
             .onEach {
                 if (it is NetworkResult.Success) {
                     tokenDataStore.saveTokens(it.data.accessToken, it.data.refreshToken)

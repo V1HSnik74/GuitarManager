@@ -28,8 +28,9 @@ private val pedalPlaceholders = Placeholders("Ibanez", "Tubescreamer", "", "Фо
 
 @Composable
 fun PedalSheet(
-    pedal: PedalResponseDto?, onDismiss: () -> Unit,
-    viewModel: EquipmentViewModel = hiltViewModel(),
+    pedal: PedalResponseDto?,
+    isLoading: Boolean,
+    onDismiss: () -> Unit,
     onSave: (pedalRequest: PedalRequestDto, uri: Uri?) -> Unit
 ) {
     var selectedPedalType by remember {
@@ -37,17 +38,11 @@ fun PedalSheet(
             pedal?.pedalType ?: PedalTypesDto.OVERDRIVE
         )
     }
-    val equipmentUiState by viewModel.equipmentUiState.collectAsStateWithLifecycle()
-    LaunchedEffect(Unit) {
-        viewModel.errorEvents.collect {
-            if (it.success) onDismiss()
-        }
-    }
     SheetTemplate(
         onDismiss, "педаль", pedal != null,
         R.drawable.pedal_mock, pedal?.brand.orEmpty(), pedal?.model.orEmpty(),
         pedal?.description.orEmpty(), pedal?.imageUrl.orEmpty(), pedalPlaceholders,
-        equipmentUiState.isOperationLoading,
+        isLoading,
         { brand, model, desc, uri ->
             onSave(
                 PedalRequestDto(
@@ -61,7 +56,7 @@ fun PedalSheet(
     }
 }
 
-private val PedalTypesDto.label: String
+val PedalTypesDto.label: String
     get() = when (this) {
         PedalTypesDto.TUNER -> "Tuner"
         PedalTypesDto.OCTAVER -> "Octaver"

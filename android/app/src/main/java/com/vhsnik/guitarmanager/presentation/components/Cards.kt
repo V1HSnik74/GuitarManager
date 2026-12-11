@@ -40,6 +40,7 @@ fun EquipmentSetupCard(
     mockImage: Int,
     modifier: Modifier = Modifier,
     hasExpandedMenu: Boolean = true,
+    hasArrowIcon: Boolean = false
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
     OutlinedCard(
@@ -158,11 +159,13 @@ fun EquipmentSetupCard(
                     }
                 }
             }
-            Icon(
-                Icons.AutoMirrored.Filled.KeyboardArrowRight, null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(36.dp)
-            )
+            if (hasArrowIcon) {
+                Icon(
+                    Icons.AutoMirrored.Filled.KeyboardArrowRight, null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
         }
     }
 }

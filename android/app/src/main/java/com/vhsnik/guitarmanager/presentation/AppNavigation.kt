@@ -24,7 +24,10 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.vhsnik.guitarmanager.presentation.components.*
 import com.vhsnik.guitarmanager.presentation.screen.*
+import com.vhsnik.guitarmanager.presentation.screen.detailsScreens.AmpDetailsScreen
+import com.vhsnik.guitarmanager.presentation.screen.detailsScreens.CabDetailsScreen
 import com.vhsnik.guitarmanager.presentation.screen.detailsScreens.GuitarDetailsScreen
+import com.vhsnik.guitarmanager.presentation.screen.detailsScreens.PedalDetailsScreen
 import com.vhsnik.guitarmanager.presentation.viewModel.*
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.launch
@@ -40,6 +43,19 @@ sealed class Screen(val route: String) {
     object CabDetails : Screen("CabDetailsScreen/{id}")
     object PedalDetails : Screen("PedalDetailsScreen/{id}")
 }
+
+private val mainTabRoutes = setOf(
+    Screen.Home.route,
+    Screen.Setups.route,
+    Screen.Equipment.route
+)
+
+private val detailsRoutes = setOf(
+    Screen.GuitarDetails.route,
+    Screen.AmpDetails.route,
+    Screen.CabDetails.route,
+    Screen.PedalDetails.route
+)
 
 @Composable
 fun AppNavigation(mainViewModel: MainViewModel = hiltViewModel()) {
@@ -60,28 +76,15 @@ fun AppNavigation(mainViewModel: MainViewModel = hiltViewModel()) {
     val selectedTab = when (currentRoute) {
         Screen.Home.route -> BottomNavTab.Home
         Screen.Setups.route -> BottomNavTab.Setups
-        Screen.Equipment.route -> BottomNavTab.Equipment
+        Screen.Equipment.route, in detailsRoutes -> BottomNavTab.Equipment
         else -> BottomNavTab.Home
     }
     val startDestination = if (isAuthorized == true)
         Screen.Home.route
     else Screen.SignIn.route
-    val showBottomBar = isAuthorized == true && currentRoute in listOf(
-        Screen.Home.route,
-        Screen.Setups.route,
-        Screen.Equipment.route
-    )
-    val showTopBarVar1 = isAuthorized == true && currentRoute in listOf(
-        Screen.Home.route,
-        Screen.Setups.route,
-        Screen.Equipment.route
-    )
-    val showTopBarVar2 = isAuthorized == true && currentRoute in listOf(
-        Screen.AmpDetails.route,
-        Screen.CabDetails.route,
-        Screen.GuitarDetails.route,
-        Screen.PedalDetails.route
-    )
+    val showTopBarVar1 = isAuthorized == true && currentRoute in mainTabRoutes
+    val showTopBarVar2 = isAuthorized == true && currentRoute in detailsRoutes
+    val showBottomBar = showTopBarVar1 || showTopBarVar2
     var isSearchActive by remember { mutableStateOf(false) }
     val coroutineScope = rememberCoroutineScope()
     val globalSnackbarHostState = remember { SnackbarHostState() }
@@ -92,11 +95,23 @@ fun AppNavigation(mainViewModel: MainViewModel = hiltViewModel()) {
     }
     Scaffold(
         topBar = {
-            if (showTopBarVar1 && currentRoute == Screen.Home.route) {
-                TopBarVar1(TopBarObjects.PROFILE)
-            }
-            if (showTopBarVar1 && currentRoute != Screen.Home.route) {
-                TopBarVar1(TopBarObjects.SEARCH) { isSearchActive = !isSearchActive }
+            when {
+                showTopBarVar1 && currentRoute == Screen.Home.route ->
+                    TopBarVar1(TopBarObjects.PROFILE)
+
+                showTopBarVar1 ->
+                    TopBarVar1(TopBarObjects.SEARCH) { isSearchActive = !isSearchActive }
+
+                showTopBarVar2 -> {
+                    val title = when (currentRoute) {
+                        Screen.GuitarDetails.route -> "Гитара"
+                        Screen.AmpDetails.route -> "Усилитель"
+                        Screen.CabDetails.route -> "Кабинет"
+                        Screen.PedalDetails.route -> "Педаль"
+                        else -> ""
+                    }
+                    TopBarVar2({ navController.popBackStack() }, title)
+                }
             }
         },
         bottomBar = {
@@ -214,9 +229,9 @@ fun AppNavigation(mainViewModel: MainViewModel = hiltViewModel()) {
                 )
                 EquipmentScreen(isSearchActive, { id, type ->
                     val targetRoute = when (type) {
-                        "Гитара" -> "GuitarDetailsScreen/$id"
-                        "Усилитель" -> "AmpDetailsScreen/$id"
-                        "Кабинет" -> "CabDetailsScreen/$id"
+                        EquipmentType.GUITAR -> "GuitarDetailsScreen/$id"
+                        EquipmentType.AMP -> "AmpDetailsScreen/$id"
+                        EquipmentType.CAB -> "CabDetailsScreen/$id"
                         else -> "PedalDetailsScreen/$id"
                     }
                     navController.navigate(targetRoute)
@@ -225,13 +240,54 @@ fun AppNavigation(mainViewModel: MainViewModel = hiltViewModel()) {
 
             composable(
                 Screen.GuitarDetails.route,
-                arguments = listOf(navArgument("id") { NavType.LongType })
+                arguments = listOf(navArgument("id") { type = NavType.LongType })
             ) {
                 val guitarDetailsViewModel: GuitarDetailsViewModel = hiltViewModel()
-                ShowErrors(guitarDetailsViewModel.errorEvents,
+                ShowErrors(
+                    guitarDetailsViewModel.errorEvents,
                     "Ошибка загрузки данных гитары",
-                    showSnackbar)
+                    showSnackbar
+                )
                 GuitarDetailsScreen({}, guitarDetailsViewModel)
+            }
+
+            composable(
+                Screen.AmpDetails.route,
+                arguments = listOf(navArgument("id") { type = NavType.LongType })
+            ) {
+                val ampDetailsViewModel: AmpDetailsViewModel = hiltViewModel()
+                ShowErrors(
+                    ampDetailsViewModel.errorEvents,
+                    "Ошибка загрузки данных усилителя",
+                    showSnackbar
+                )
+                AmpDetailsScreen({}, ampDetailsViewModel)
+            }
+
+            composable(
+                Screen.CabDetails.route,
+                arguments = listOf(navArgument("id") { type = NavType.LongType })
+            ) {
+                val cabDetailsViewModel: CabDetailsViewModel = hiltViewModel()
+                ShowErrors(
+                    cabDetailsViewModel.errorEvents,
+                    "Ошибка загрузки данных кабинета",
+                    showSnackbar
+                )
+                CabDetailsScreen({}, cabDetailsViewModel)
+            }
+
+            composable(
+                Screen.PedalDetails.route,
+                arguments = listOf(navArgument("id") { type = NavType.LongType })
+            ) {
+                val pedalDetailsViewModel: PedalDetailsViewModel = hiltViewModel()
+                ShowErrors(
+                    pedalDetailsViewModel.errorEvents,
+                    "Ошибка загрузки данных педали",
+                    showSnackbar
+                )
+                PedalDetailsScreen({}, pedalDetailsViewModel)
             }
         }
     }

@@ -12,6 +12,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.vhsnik.guitarmanager.R
@@ -104,7 +105,7 @@ fun EquipmentDetailsTemplate(
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
-                    "${linkedSetups.size} ${getPresetsPlural(linkedSetups.size)}",
+                    getPresetsPlural(linkedSetups.size),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -116,6 +117,45 @@ fun EquipmentDetailsTemplate(
                 it.name, "${it.guitar?.brand} ${it.guitar?.model}•" +
                         "${it.amp?.brand} ${it.amp?.model}", R.drawable.setup_mock,
                 hasExpandedMenu = false
+            )
+        }
+    }
+}
+
+@Composable
+fun SingleSpecCard(
+    label: String,
+    value: String,
+    modifier: Modifier = Modifier,
+) {
+    OutlinedCard(
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.outlinedCardColors(
+            MaterialTheme.colorScheme.surfaceContainer.copy(0.85f)
+        ),
+        border = BorderStroke(
+            1.dp,
+            MaterialTheme.colorScheme.outlineVariant.copy(0.4f)
+        ),
+        modifier = modifier.fillMaxWidth()
+    ) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                label, style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(end = 16.dp)
+            )
+            Text(
+                value, style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.End,
+                modifier = Modifier.weight(1f)
             )
         }
     }

@@ -38,6 +38,7 @@ import com.vhsnik.guitarmanager.data.network.model.GuitarResponseDto
 import com.vhsnik.guitarmanager.data.network.model.PedalResponseDto
 import com.vhsnik.guitarmanager.presentation.components.*
 import com.vhsnik.guitarmanager.presentation.components.sheets.*
+import com.vhsnik.guitarmanager.presentation.viewModel.EquipmentItem
 import com.vhsnik.guitarmanager.presentation.viewModel.EquipmentViewModel
 
 private enum class EquipmentTabs(val label: String) {
@@ -48,14 +49,6 @@ private enum class EquipmentTabs(val label: String) {
     CABS("Кабинеты")
 }
 
-data class EquipmentDisplayItem(
-    val id: Long,
-    val imageUrl: String?,
-    val title: String,
-    val subtitle: String,
-    val mockImage: Int
-)
-
 sealed interface SheetsEquipment {
     data object AddEquip : SheetsEquipment
     data object Guitar : SheetsEquipment
@@ -65,67 +58,31 @@ sealed interface SheetsEquipment {
     data object Delete : SheetsEquipment
 }
 
-private fun Any.toDisplayItem(): EquipmentDisplayItem? = when (this) {
-    is GuitarResponseDto -> EquipmentDisplayItem(
-        id,
-        imageUrl,
-        "$brand $model",
-        "Гитара",
-        R.drawable.guitar_mock
-    )
-
-    is AmpResponseDto -> EquipmentDisplayItem(
-        id,
-        imageUrl,
-        "$brand $model",
-        "Усилитель",
-        R.drawable.amp_mock
-    )
-
-    is CabResponseDto -> EquipmentDisplayItem(
-        id,
-        imageUrl,
-        "$brand $model",
-        "Кабинет",
-        R.drawable.cab_mock
-    )
-
-    is PedalResponseDto -> EquipmentDisplayItem(
-        id,
-        imageUrl,
-        "$brand $model",
-        "Педаль",
-        R.drawable.pedal_mock
-    )
-
-    else -> null
-}
-
 @Composable
 fun EquipmentScreen(
     isSearchBarVisible: Boolean,
-    onEquipmentClick: (id: Long, type: String) -> Unit,
+    onEquipmentClick: (id: Long, type: EquipmentType) -> Unit,
     equipmentViewModel: EquipmentViewModel = hiltViewModel()
 ) {
     var selectedTab by remember { mutableStateOf(EquipmentTabs.ALL) }
     var searchQuery by remember { mutableStateOf("") }
     val equipmentUiState by equipmentViewModel.equipmentUiState.collectAsStateWithLifecycle()
-    val currentList: List<Any> = when (selectedTab) {
-        EquipmentTabs.ALL -> equipmentUiState.allEquipment
-        EquipmentTabs.GUITARS -> equipmentUiState.guitars
-        EquipmentTabs.AMPS -> equipmentUiState.amps
-        EquipmentTabs.CABS -> equipmentUiState.cabs
-        EquipmentTabs.PEDALS -> equipmentUiState.pedals
-    }
-    val displayItems = remember(currentList) {
-        currentList.mapNotNull { it.toDisplayItem() }.sortedBy { it.title.lowercase() }
+    val displayItems = remember(equipmentUiState.allEquipment, selectedTab) {
+        when (selectedTab) {
+            EquipmentTabs.ALL -> equipmentUiState.allEquipment
+            EquipmentTabs.GUITARS -> equipmentUiState.allEquipment.filter { it.type == EquipmentType.GUITAR }
+            EquipmentTabs.AMPS -> equipmentUiState.allEquipment.filter { it.type == EquipmentType.AMP }
+            EquipmentTabs.CABS -> equipmentUiState.allEquipment.filter { it.type == EquipmentType.CAB }
+            EquipmentTabs.PEDALS -> equipmentUiState.allEquipment.filter { it.type == EquipmentType.PEDAL }
+        }
     }
     var currentSheet by remember { mutableStateOf<SheetsEquipment?>(null) }
     var idToEdit by remember { mutableStateOf<Long?>(null) }
-    var itemToDelete by remember { mutableStateOf<EquipmentDisplayItem?>(null) }
+    var itemToDelete by remember { mutableStateOf<EquipmentItem?>(null) }
     LaunchedEffect(Unit) {
         equipmentViewModel.errorEvents.collect {
-            if (it.success && itemToDelete != null) {
+            if (it.success) {
+                idToEdit = null
                 itemToDelete = null
                 currentSheet = null
             }
@@ -165,7 +122,7 @@ fun EquipmentScreen(
                     )
                 }
             }
-            if (currentList.isNotEmpty()) {
+            if (displayItems.isNotEmpty()) {
                 LazyColumn(
                     Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -173,28 +130,28 @@ fun EquipmentScreen(
                 ) {
                     items(
                         displayItems,
-                        key = { "${it.subtitle}:${it.id}" }) {
+                        key = { "${it.type}:${it.id}" }) {
                         EquipmentSetupCard(
-                            it.imageUrl, {onEquipmentClick(it.id, it.subtitle)},
+                            it.imageUrl, { onEquipmentClick(it.id, it.type) },
                             {
                                 idToEdit = it.id
-                                currentSheet = when (it.subtitle) {
-                                    "Гитара" -> SheetsEquipment.Guitar
-                                    "Усилитель" -> SheetsEquipment.Amp
-                                    "Педаль" -> SheetsEquipment.Pedal
-                                    else -> SheetsEquipment.Cab
+                                currentSheet = when (it.type) {
+                                    EquipmentType.GUITAR -> SheetsEquipment.Guitar
+                                    EquipmentType.AMP -> SheetsEquipment.Amp
+                                    EquipmentType.PEDAL -> SheetsEquipment.Pedal
+                                    EquipmentType.CAB -> SheetsEquipment.Cab
                                 }
                             }, {
                                 itemToDelete = it
                                 currentSheet = SheetsEquipment.Delete
                             }, it.title,
-                            it.subtitle,
-                            it.mockImage
+                            it.type.title,
+                            it.type.image
                         )
                     }
                 }
             }
-            if (!equipmentUiState.isScreenLoading && currentList.isEmpty()) {
+            if (!equipmentUiState.isScreenLoading && displayItems.isEmpty()) {
                 Box(
                     Modifier
                         .fillMaxWidth()
@@ -231,6 +188,7 @@ fun EquipmentScreen(
             val amp = equipmentUiState.amps.find { it.id == idToEdit }
             AmpSheet(
                 amp,
+                equipmentUiState.isOperationLoading,
                 { req, uri ->
                     if (amp != null) {
                         equipmentViewModel.updateAmp(req, amp.id, uri)
@@ -245,6 +203,7 @@ fun EquipmentScreen(
             val cab = equipmentUiState.cabs.find { it.id == idToEdit }
             CabSheet(
                 cab,
+                equipmentUiState.isOperationLoading,
                 {
                     idToEdit = null
                     currentSheet = null
@@ -257,22 +216,26 @@ fun EquipmentScreen(
 
         SheetsEquipment.Guitar -> {
             val guitar = equipmentUiState.guitars.find { it.id == idToEdit }
-            GuitarSheet(guitar, {
-                idToEdit = null
-                currentSheet = null
-            }, { req, uri ->
-                if (guitar != null) {
-                    equipmentViewModel.updateGuitar(req, guitar.id, uri)
-                } else equipmentViewModel.addGuitar(req, uri)
-            })
+            GuitarSheet(
+                guitar,
+                equipmentUiState.isOperationLoading, {
+                    idToEdit = null
+                    currentSheet = null
+                }, { req, uri ->
+                    if (guitar != null) {
+                        equipmentViewModel.updateGuitar(req, guitar.id, uri)
+                    } else equipmentViewModel.addGuitar(req, uri)
+                })
         }
 
         SheetsEquipment.Pedal -> {
             val pedal = equipmentUiState.pedals.find { it.id == idToEdit }
-            PedalSheet(pedal, {
-                idToEdit = null
-                currentSheet = null
-            }) { req, uri ->
+            PedalSheet(
+                pedal,
+                equipmentUiState.isOperationLoading, {
+                    idToEdit = null
+                    currentSheet = null
+                }) { req, uri ->
                 if (pedal != null) {
                     equipmentViewModel.updatePedal(req, pedal.id, uri)
                 } else equipmentViewModel.addPedal(req, uri)
@@ -284,10 +247,10 @@ fun EquipmentScreen(
                 itemToDelete = null
                 currentSheet = null
             }, equipmentUiState.isOperationLoading) {
-                when (itemToDelete?.subtitle) {
-                    "Гитара" -> equipmentViewModel.deleteGuitar(itemToDelete!!.id)
-                    "Усилитель" -> equipmentViewModel.deleteAmp(itemToDelete!!.id)
-                    "Кабинет" -> equipmentViewModel.deleteCab(itemToDelete!!.id)
+                when (itemToDelete?.type) {
+                    EquipmentType.GUITAR -> equipmentViewModel.deleteGuitar(itemToDelete!!.id)
+                    EquipmentType.AMP -> equipmentViewModel.deleteAmp(itemToDelete!!.id)
+                    EquipmentType.CAB -> equipmentViewModel.deleteCab(itemToDelete!!.id)
                     else -> equipmentViewModel.deletePedal(itemToDelete!!.id)
                 }
             }
