@@ -13,13 +13,8 @@ import com.vhsnik.guitarmanager.R
 import com.vhsnik.guitarmanager.data.network.model.AmpTypesDto
 import com.vhsnik.guitarmanager.presentation.components.EquipmentDetailsTemplate
 import com.vhsnik.guitarmanager.presentation.components.SingleSpecCard
+import com.vhsnik.guitarmanager.presentation.components.sheets.label
 import com.vhsnik.guitarmanager.presentation.viewModel.AmpDetailsViewModel
-
-
-private fun AmpTypesDto.toRussianString(): String = when (this) {
-    AmpTypesDto.HEAD -> "Голова"
-    AmpTypesDto.COMBO -> "Комбо"
-}
 
 @Composable
 fun AmpDetailsScreen(
@@ -43,7 +38,7 @@ fun AmpDetailsScreen(
             amp.brand, amp.model, amp.description,
             ampDetailsUiState.linkedSetups, onSetupClick
         ) {
-            SingleSpecCard("Тип усилителя", amp.ampType.toRussianString())
+            SingleSpecCard("Тип усилителя", amp.ampType.label)
         }
     }
 }

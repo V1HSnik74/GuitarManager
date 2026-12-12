@@ -14,20 +14,20 @@ class SetupRepository @Inject constructor(
     private val setupApiService: SetupApiService,
     private val networkCallHandler: NetworkCallHandler
 ) {
-    fun addSetup(request: SetupRequestDto): Flow<NetworkResult<SetupResponseDto>> {
-        return networkCallHandler.callAsFlow {
+    suspend fun addSetup(request: SetupRequestDto): NetworkResult<SetupResponseDto> {
+        return networkCallHandler.call {
             setupApiService.addSetup(request)
         }
     }
 
-    fun updateSetup(request: SetupRequestDto, id: Long): Flow<NetworkResult<SetupResponseDto>> {
-        return networkCallHandler.callAsFlow {
+    suspend fun updateSetup(request: SetupRequestDto, id: Long): NetworkResult<SetupResponseDto> {
+        return networkCallHandler.call {
             setupApiService.updateSetup(request, id)
         }
     }
 
-    fun deleteSetup(id: Long): Flow<NetworkResult<Unit>> {
-        return networkCallHandler.callAsFlow {
+    suspend fun deleteSetup(id: Long): NetworkResult<Unit> {
+        return networkCallHandler.call {
             setupApiService.deleteSetup(id)
         }
     }
@@ -41,18 +41,6 @@ class SetupRepository @Inject constructor(
     fun getAllSetupsUser(): Flow<NetworkResult<List<SetupResponseDto>>> {
         return networkCallHandler.callAsFlow {
             setupApiService.getAllSetupsUser()
-        }
-    }
-
-    fun getAllSetupsAdmin(): Flow<NetworkResult<List<SetupResponseDto>>> {
-        return networkCallHandler.callAsFlow {
-            setupApiService.getAllSetupsAdmin()
-        }
-    }
-
-    fun deleteSetupAdmin(id: Long): Flow<NetworkResult<Unit>> {
-        return networkCallHandler.callAsFlow {
-            setupApiService.deleteSetupAdmin(id)
         }
     }
 }

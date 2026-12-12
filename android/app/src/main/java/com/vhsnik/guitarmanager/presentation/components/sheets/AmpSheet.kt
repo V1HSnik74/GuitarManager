@@ -50,7 +50,7 @@ fun AmpSheet(
     }
 }
 
-private val AmpTypesDto.label: String
+val AmpTypesDto.label: String
     get() = when (this) {
         AmpTypesDto.HEAD -> "Голова"
         AmpTypesDto.COMBO -> "Комбо"

@@ -42,6 +42,7 @@ sealed class Screen(val route: String) {
     object AmpDetails : Screen("AmpDetailsScreen/{id}")
     object CabDetails : Screen("CabDetailsScreen/{id}")
     object PedalDetails : Screen("PedalDetailsScreen/{id}")
+    object SetupForm : Screen("SetupFormScreen?id={id}")
 }
 
 private val mainTabRoutes = setOf(
@@ -82,9 +83,10 @@ fun AppNavigation(mainViewModel: MainViewModel = hiltViewModel()) {
     val startDestination = if (isAuthorized == true)
         Screen.Home.route
     else Screen.SignIn.route
+    val isSetupForm = currentRoute == Screen.SetupForm.route
     val showTopBarVar1 = isAuthorized == true && currentRoute in mainTabRoutes
-    val showTopBarVar2 = isAuthorized == true && currentRoute in detailsRoutes
-    val showBottomBar = showTopBarVar1 || showTopBarVar2
+    val showTopBarVar2 = isAuthorized == true && (currentRoute in detailsRoutes || isSetupForm)
+    val showBottomBar = showTopBarVar1 || (isAuthorized == true && currentRoute in detailsRoutes)
     var isSearchActive by remember { mutableStateOf(false) }
     val coroutineScope = rememberCoroutineScope()
     val globalSnackbarHostState = remember { SnackbarHostState() }
@@ -108,6 +110,11 @@ fun AppNavigation(mainViewModel: MainViewModel = hiltViewModel()) {
                         Screen.AmpDetails.route -> "Усилитель"
                         Screen.CabDetails.route -> "Кабинет"
                         Screen.PedalDetails.route -> "Педаль"
+                        Screen.SetupForm.route -> {
+                            val isEdit = (navBackStackEntry?.arguments?.getLong("id") ?: -1L) > 0
+                            if (isEdit) "Редактировать пресет" else "Новый пресет"
+                        }
+
                         else -> ""
                     }
                     TopBarVar2({ navController.popBackStack() }, title)
@@ -210,14 +217,18 @@ fun AppNavigation(mainViewModel: MainViewModel = hiltViewModel()) {
                             popUpTo(Screen.Home.route) { inclusive = false }
                             launchSingleTop = true
                         }
-                    }, {}
+                    }, {},
+                    { navController.navigate("SetupFormScreen") }
                 )
             }
 
             composable(Screen.Setups.route) {
                 val setupsViewModel: SetupsViewModel = hiltViewModel()
                 ShowErrors(setupsViewModel.errorEvents, "Ошибка загрузки пресетов", showSnackbar)
-                SetupsScreen(isSearchActive, {})
+                SetupsScreen(
+                    isSearchActive, {},
+                    { navController.navigate("SetupFormScreen") },
+                    { id -> navController.navigate("SetupFormScreen?id=$id") })
             }
 
             composable(Screen.Equipment.route) {
@@ -289,6 +300,23 @@ fun AppNavigation(mainViewModel: MainViewModel = hiltViewModel()) {
                 )
                 PedalDetailsScreen({}, pedalDetailsViewModel)
             }
+
+            composable(
+                Screen.SetupForm.route,
+                arguments = listOf(navArgument("id") {
+                    type = NavType.LongType
+                    defaultValue = -1L
+                })
+            ) {
+                val setupFormViewModel: SetupFormViewModel = hiltViewModel()
+                ShowErrorsEquipment(
+                    setupFormViewModel.events,
+                    "Ошибка пресета",
+                    showSnackbar,
+                    onSuccess = { navController.popBackStack() }
+                )
+                SetupFormScreen(setupFormViewModel)
+            }
         }
     }
 }
@@ -310,11 +338,13 @@ private fun ShowErrors(
 private fun ShowErrorsEquipment(
     errorEvents: SharedFlow<UiEvents>,
     title: String,
-    onShowError: (String, String) -> Unit
+    onShowError: (String, String) -> Unit,
+    onSuccess: () -> Unit = {}
 ) {
     LaunchedEffect(Unit) {
         errorEvents.collect {
-            if (!it.success && it.error != null)
+            if (it.success) onSuccess()
+            else if (it.error != null)
                 onShowError(title, it.error)
         }
     }

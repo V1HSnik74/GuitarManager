@@ -31,17 +31,12 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.vhsnik.guitarmanager.R
-import com.vhsnik.guitarmanager.data.network.model.AmpResponseDto
-import com.vhsnik.guitarmanager.data.network.model.CabResponseDto
-import com.vhsnik.guitarmanager.data.network.model.GuitarResponseDto
-import com.vhsnik.guitarmanager.data.network.model.PedalResponseDto
 import com.vhsnik.guitarmanager.presentation.components.*
 import com.vhsnik.guitarmanager.presentation.components.sheets.*
 import com.vhsnik.guitarmanager.presentation.viewModel.EquipmentItem
 import com.vhsnik.guitarmanager.presentation.viewModel.EquipmentViewModel
 
-private enum class EquipmentTabs(val label: String) {
+enum class EquipmentTabs(val label: String) {
     ALL("Все"),
     GUITARS("Гитары"),
     AMPS("Усилители"),

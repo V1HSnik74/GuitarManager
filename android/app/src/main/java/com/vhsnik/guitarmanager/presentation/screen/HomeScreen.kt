@@ -30,6 +30,7 @@ fun HomeScreen(
     onViewAllEquipClick: () -> Unit,
     onViewAllSetupsClicked: () -> Unit,
     onSetupClick: () -> Unit,
+    onAddSetupClick: () -> Unit,
     homeViewModel: HomeViewModel = hiltViewModel()
 ) {
     val homeUiState by homeViewModel.homeUiState.collectAsStateWithLifecycle()
@@ -90,7 +91,7 @@ fun HomeScreen(
             }
         }
         BigButtonGreen(
-            "Создать пресет", {},
+            "Создать пресет", { onAddSetupClick() },
             Icons.Outlined.Add, true
         )
     }

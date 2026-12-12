@@ -1,6 +1,5 @@
 package com.vhsnik.guitarmanager.presentation.viewModel
 
-import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -10,12 +9,8 @@ import com.vhsnik.guitarmanager.data.network.model.*
 import com.vhsnik.guitarmanager.data.repository.*
 import com.vhsnik.guitarmanager.presentation.components.EquipmentType
 import dagger.hilt.android.lifecycle.HiltViewModel
-import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
-import okhttp3.MediaType.Companion.toMediaType
-import okhttp3.MultipartBody
-import okhttp3.RequestBody.Companion.toRequestBody
 import javax.inject.Inject
 
 data class EquipmentUiState(
@@ -59,7 +54,7 @@ class EquipmentViewModel @Inject constructor(
         loadEquipment()
     }
 
-    fun loadEquipment() {
+    private fun loadEquipment() {
         viewModelScope.launch {
             combine(
                 guitarRepository.getAllGuitarsUser(),

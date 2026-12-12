@@ -26,6 +26,8 @@ import com.vhsnik.guitarmanager.presentation.viewModel.SetupsViewModel
 fun SetupsScreen(
     isSearchBarVisible: Boolean,
     onSetupClick: () -> Unit,
+    onAddSetupClick: () -> Unit,
+    onEditSetupClick: (Long) -> Unit,
     setupsViewModel: SetupsViewModel = hiltViewModel()
 ) {
     val setupsUiState by setupsViewModel.setupsUiState.collectAsStateWithLifecycle()
@@ -82,7 +84,7 @@ fun SetupsScreen(
                     items(setupsUiState.setupsList, key = { it.id }) {
                         EquipmentSetupCard(
                             it.imageUrl, onSetupClick,
-                            {}, {}, it.name,
+                            { onEditSetupClick(it.id) }, {}, it.name,
                             "${it.guitar?.brand} ${it.guitar?.model}•" +
                                     "${it.amp?.brand} ${it.amp?.model}",
                             R.drawable.setup_mock
@@ -106,7 +108,7 @@ fun SetupsScreen(
                 }
             }
             BigButtonGreen(
-                "Добавить пресет", {},
+                "Добавить пресет", { onAddSetupClick() },
                 Icons.Outlined.Add, true
             )
         }
