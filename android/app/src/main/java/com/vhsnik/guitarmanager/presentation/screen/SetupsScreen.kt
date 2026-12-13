@@ -14,9 +14,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vhsnik.guitarmanager.R
 import com.vhsnik.guitarmanager.presentation.components.BigButtonGreen
+import com.vhsnik.guitarmanager.presentation.components.DeleteDialog
 import com.vhsnik.guitarmanager.presentation.components.EquipmentSetupCard
 import com.vhsnik.guitarmanager.presentation.components.NoContentCard
 import com.vhsnik.guitarmanager.presentation.components.TextFieldAuthorization
@@ -25,13 +27,27 @@ import com.vhsnik.guitarmanager.presentation.viewModel.SetupsViewModel
 @Composable
 fun SetupsScreen(
     isSearchBarVisible: Boolean,
-    onSetupClick: () -> Unit,
+    onSetupClick: (Long) -> Unit,
     onAddSetupClick: () -> Unit,
     onEditSetupClick: (Long) -> Unit,
     setupsViewModel: SetupsViewModel = hiltViewModel()
 ) {
     val setupsUiState by setupsViewModel.setupsUiState.collectAsStateWithLifecycle()
     var searchQuery by remember { mutableStateOf("") }
+    var isDeleteOpened by remember { mutableStateOf(false) }
+    var idToDelete by remember { mutableStateOf<Long?>(null) }
+    LaunchedEffect(Unit) {
+        setupsViewModel.errorEvents.collect {
+            if (it.success) {
+                isDeleteOpened = false
+                idToDelete = null
+            }
+        }
+    }
+    LifecycleResumeEffect(Unit) {
+        setupsViewModel.loadSetups()
+        onPauseOrDispose { }
+    }
     Column(
         Modifier
             .fillMaxSize()
@@ -82,12 +98,22 @@ fun SetupsScreen(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     items(setupsUiState.setupsList, key = { it.id }) {
+                        val subtitle = listOfNotNull(
+                            it.guitar?.let { g -> "${g.brand} ${g.model}" },
+                            it.amp?.let { a -> "${a.brand} ${a.model}" }
+                        ).joinToString("•").ifBlank { "Гитара и усилитель не указаны" }
                         EquipmentSetupCard(
-                            it.imageUrl, onSetupClick,
-                            { onEditSetupClick(it.id) }, {}, it.name,
-                            "${it.guitar?.brand} ${it.guitar?.model}•" +
-                                    "${it.amp?.brand} ${it.amp?.model}",
-                            R.drawable.setup_mock
+                            it.imageUrl, { onSetupClick(it.id) },
+                            { onEditSetupClick(it.id) },
+                            {
+                                idToDelete = it.id
+                                isDeleteOpened = true
+                            },
+                            it.name,
+                            subtitle,
+                            R.drawable.setup_mock,
+                            hasExpandedMenu = true,
+                            hasArrowIcon = false
                         )
                     }
                 }
@@ -111,6 +137,17 @@ fun SetupsScreen(
                 "Добавить пресет", { onAddSetupClick() },
                 Icons.Outlined.Add, true
             )
+        }
+    }
+    if (isDeleteOpened) {
+        DeleteDialog(
+            {
+                isDeleteOpened = false
+                idToDelete = null
+            },
+            setupsUiState.isDeletingLoading
+        ) {
+            idToDelete?.let { setupsViewModel.deleteSetup(it) }
         }
     }
 }

@@ -16,17 +16,15 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vhsnik.guitarmanager.R
 import com.vhsnik.guitarmanager.data.network.model.GuitarRequestDto
 import com.vhsnik.guitarmanager.data.network.model.GuitarResponseDto
 import com.vhsnik.guitarmanager.presentation.components.TextFieldForm
-import com.vhsnik.guitarmanager.presentation.viewModel.EquipmentViewModel
 
 private val guitarTypes =
     listOf("Страт", "Теле", "Les Paul", "Суперстрат", "SG", "Акустика", "Стрела")
@@ -40,9 +38,9 @@ fun GuitarSheet(
     onDismiss: () -> Unit,
     onSave: (guitarRequest: GuitarRequestDto, uri: Uri?) -> Unit
 ) {
-    var stringsCount by remember { mutableIntStateOf(guitar?.stringsCount ?: 6) }
-    var guitarType by remember { mutableStateOf(guitar?.guitarType.orEmpty()) }
-    var pickupType by remember { mutableStateOf(guitar?.pickupType.orEmpty()) }
+    var stringsCount by rememberSaveable { mutableIntStateOf(guitar?.stringsCount ?: 6) }
+    var guitarType by rememberSaveable { mutableStateOf(guitar?.guitarType.orEmpty()) }
+    var pickupType by rememberSaveable { mutableStateOf(guitar?.pickupType.orEmpty()) }
     SheetTemplate(
         onDismiss, "гитару", guitar != null,
         R.drawable.guitar_mock, guitar?.brand.orEmpty(),

@@ -10,7 +10,6 @@ import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vhsnik.guitarmanager.R
-import com.vhsnik.guitarmanager.data.network.model.AmpTypesDto
 import com.vhsnik.guitarmanager.presentation.components.EquipmentDetailsTemplate
 import com.vhsnik.guitarmanager.presentation.components.SingleSpecCard
 import com.vhsnik.guitarmanager.presentation.components.sheets.label

@@ -29,7 +29,7 @@ import com.vhsnik.guitarmanager.presentation.viewModel.HomeViewModel
 fun HomeScreen(
     onViewAllEquipClick: () -> Unit,
     onViewAllSetupsClicked: () -> Unit,
-    onSetupClick: () -> Unit,
+    onSetupClick: (Long) -> Unit,
     onAddSetupClick: () -> Unit,
     homeViewModel: HomeViewModel = hiltViewModel()
 ) {
@@ -76,15 +76,20 @@ fun HomeScreen(
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     homeUiState.recentSetups.forEach {
+                        val subtitle = listOfNotNull(
+                            it.guitar?.let { g -> "${g.brand} ${g.model}" },
+                            it.amp?.let { a -> "${a.brand} ${a.model}" }
+                        ).joinToString("•").ifBlank { "Гитара и усилитель не указаны" }
                         EquipmentSetupCard(
                             it.imageUrl,
-                            onSetupClick,
+                            { onSetupClick(it.id) },
                             {},
                             {},
                             it.name,
-                            "${it.guitar?.brand} ${it.guitar?.model}•" +
-                                    "${it.amp?.brand} ${it.amp?.model}",
-                            R.drawable.setup_mock
+                            subtitle,
+                            R.drawable.setup_mock,
+                            hasExpandedMenu = false,
+                            hasArrowIcon = true
                         )
                     }
                 }

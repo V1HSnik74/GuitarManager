@@ -112,10 +112,13 @@ fun EquipmentDetailsTemplate(
             }
         }
         items(linkedSetups, key = { it.id }) {
+            val subtitle = listOfNotNull(
+                it.guitar?.let { g -> "${g.brand} ${g.model}" },
+                it.amp?.let { a -> "${a.brand} ${a.model}" }
+            ).joinToString("•").ifBlank { "Гитара и усилитель не указаны" }
             EquipmentSetupCard(
                 it.imageUrl, { onSetupClick(it.id) }, {}, {},
-                it.name, "${it.guitar?.brand} ${it.guitar?.model}•" +
-                        "${it.amp?.brand} ${it.amp?.model}", R.drawable.setup_mock,
+                it.name, subtitle, R.drawable.setup_mock,
                 hasExpandedMenu = false
             )
         }

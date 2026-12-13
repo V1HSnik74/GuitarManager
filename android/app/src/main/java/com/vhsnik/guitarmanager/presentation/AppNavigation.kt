@@ -28,6 +28,7 @@ import com.vhsnik.guitarmanager.presentation.screen.detailsScreens.AmpDetailsScr
 import com.vhsnik.guitarmanager.presentation.screen.detailsScreens.CabDetailsScreen
 import com.vhsnik.guitarmanager.presentation.screen.detailsScreens.GuitarDetailsScreen
 import com.vhsnik.guitarmanager.presentation.screen.detailsScreens.PedalDetailsScreen
+import com.vhsnik.guitarmanager.presentation.screen.detailsScreens.SetupDetailScreen
 import com.vhsnik.guitarmanager.presentation.viewModel.*
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.launch
@@ -43,6 +44,7 @@ sealed class Screen(val route: String) {
     object CabDetails : Screen("CabDetailsScreen/{id}")
     object PedalDetails : Screen("PedalDetailsScreen/{id}")
     object SetupForm : Screen("SetupFormScreen?id={id}")
+    object SetupDetails : Screen("SetupDetailsScreen/{id}")
 }
 
 private val mainTabRoutes = setOf(
@@ -55,7 +57,8 @@ private val detailsRoutes = setOf(
     Screen.GuitarDetails.route,
     Screen.AmpDetails.route,
     Screen.CabDetails.route,
-    Screen.PedalDetails.route
+    Screen.PedalDetails.route,
+    Screen.SetupDetails.route
 )
 
 @Composable
@@ -76,7 +79,7 @@ fun AppNavigation(mainViewModel: MainViewModel = hiltViewModel()) {
     val currentRoute = navBackStackEntry?.destination?.route
     val selectedTab = when (currentRoute) {
         Screen.Home.route -> BottomNavTab.Home
-        Screen.Setups.route -> BottomNavTab.Setups
+        Screen.Setups.route, Screen.SetupDetails.route -> BottomNavTab.Setups
         Screen.Equipment.route, in detailsRoutes -> BottomNavTab.Equipment
         else -> BottomNavTab.Home
     }
@@ -115,6 +118,7 @@ fun AppNavigation(mainViewModel: MainViewModel = hiltViewModel()) {
                             if (isEdit) "Редактировать пресет" else "Новый пресет"
                         }
 
+                        Screen.SetupDetails.route -> "Пресет"
                         else -> ""
                     }
                     TopBarVar2({ navController.popBackStack() }, title)
@@ -217,16 +221,21 @@ fun AppNavigation(mainViewModel: MainViewModel = hiltViewModel()) {
                             popUpTo(Screen.Home.route) { inclusive = false }
                             launchSingleTop = true
                         }
-                    }, {},
+                    }, { id -> navController.navigate("SetupDetailsScreen/$id") },
                     { navController.navigate("SetupFormScreen") }
                 )
             }
 
             composable(Screen.Setups.route) {
                 val setupsViewModel: SetupsViewModel = hiltViewModel()
-                ShowErrors(setupsViewModel.errorEvents, "Ошибка загрузки пресетов", showSnackbar)
+                ShowErrorsEquipment(
+                    setupsViewModel.errorEvents,
+                    "Ошибка загрузки пресетов",
+                    showSnackbar
+                )
                 SetupsScreen(
-                    isSearchActive, {},
+                    isSearchActive,
+                    { id -> navController.navigate("SetupDetailsScreen/$id") },
                     { navController.navigate("SetupFormScreen") },
                     { id -> navController.navigate("SetupFormScreen?id=$id") })
             }
@@ -259,7 +268,10 @@ fun AppNavigation(mainViewModel: MainViewModel = hiltViewModel()) {
                     "Ошибка загрузки данных гитары",
                     showSnackbar
                 )
-                GuitarDetailsScreen({}, guitarDetailsViewModel)
+                GuitarDetailsScreen(
+                    { id -> navController.navigate("SetupDetailsScreen/$id") },
+                    guitarDetailsViewModel
+                )
             }
 
             composable(
@@ -272,7 +284,10 @@ fun AppNavigation(mainViewModel: MainViewModel = hiltViewModel()) {
                     "Ошибка загрузки данных усилителя",
                     showSnackbar
                 )
-                AmpDetailsScreen({}, ampDetailsViewModel)
+                AmpDetailsScreen(
+                    { id -> navController.navigate("SetupDetailsScreen/$id") },
+                    ampDetailsViewModel
+                )
             }
 
             composable(
@@ -285,7 +300,10 @@ fun AppNavigation(mainViewModel: MainViewModel = hiltViewModel()) {
                     "Ошибка загрузки данных кабинета",
                     showSnackbar
                 )
-                CabDetailsScreen({}, cabDetailsViewModel)
+                CabDetailsScreen(
+                    { id -> navController.navigate("SetupDetailsScreen/$id") },
+                    cabDetailsViewModel
+                )
             }
 
             composable(
@@ -298,7 +316,10 @@ fun AppNavigation(mainViewModel: MainViewModel = hiltViewModel()) {
                     "Ошибка загрузки данных педали",
                     showSnackbar
                 )
-                PedalDetailsScreen({}, pedalDetailsViewModel)
+                PedalDetailsScreen(
+                    { id -> navController.navigate("SetupDetailsScreen/$id") },
+                    pedalDetailsViewModel
+                )
             }
 
             composable(
@@ -316,6 +337,27 @@ fun AppNavigation(mainViewModel: MainViewModel = hiltViewModel()) {
                     onSuccess = { navController.popBackStack() }
                 )
                 SetupFormScreen(setupFormViewModel)
+            }
+
+            composable(
+                Screen.SetupDetails.route,
+                arguments = listOf(navArgument("id") { type = NavType.LongType })
+            ) {
+                val setupDetailViewModel: SetupDetailViewModel = hiltViewModel()
+                ShowErrors(
+                    setupDetailViewModel.events,
+                    "Ошибка загрузки пресета",
+                    showSnackbar
+                )
+                SetupDetailScreen({ id, type ->
+                    val route = when (type) {
+                        EquipmentType.GUITAR -> "GuitarDetailsScreen/$id"
+                        EquipmentType.AMP -> "AmpDetailsScreen/$id"
+                        EquipmentType.PEDAL -> "PedalDetailsScreen/$id"
+                        EquipmentType.CAB -> "CabDetailsScreen/$id"
+                    }
+                    navController.navigate(route)
+                }, setupDetailViewModel)
             }
         }
     }

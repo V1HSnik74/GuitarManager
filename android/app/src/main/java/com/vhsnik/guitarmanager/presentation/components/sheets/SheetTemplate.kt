@@ -12,6 +12,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -54,10 +55,10 @@ fun SheetTemplate(
             }
         }
     }
-    var brand by remember { mutableStateOf(brand) }
-    var model by remember { mutableStateOf(model) }
-    var description by remember { mutableStateOf(description) }
-    var uri by remember { mutableStateOf<Uri?>(null) }
+    var brand by rememberSaveable { mutableStateOf(brand) }
+    var model by rememberSaveable { mutableStateOf(model) }
+    var description by rememberSaveable { mutableStateOf(description) }
+    var uri by rememberSaveable { mutableStateOf<Uri?>(null) }
     val launcher = rememberLauncherForActivityResult(
         ActivityResultContracts.PickVisualMedia()
     ) { it?.let { uri = it } }

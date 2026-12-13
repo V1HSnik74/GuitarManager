@@ -265,32 +265,36 @@ fun SetupFormScreen(
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.onSurface
                         )
-                        AmpSliderRow("Gain", ampConfig.gain?.toFloat() ?: 0f) {
-                            setupFormViewModel.onAmpConfigChange(
-                                ampConfig.copy(
-                                    gain = it.toDouble()
+                        Column(
+                            Modifier.fillMaxWidth()
+                        ) {
+                            AmpSliderRow("Gain", ampConfig.gain?.toFloat() ?: 0f) {
+                                setupFormViewModel.onAmpConfigChange(
+                                    ampConfig.copy(
+                                        gain = it.toDouble()
+                                    )
                                 )
-                            )
-                        }
-                        AmpSliderRow("Bass", ampConfig.bass?.toFloat() ?: 0f) {
-                            setupFormViewModel.onAmpConfigChange(
-                                ampConfig.copy(bass = it.toDouble())
-                            )
-                        }
-                        AmpSliderRow("Mid", ampConfig.mid?.toFloat() ?: 0f) {
-                            setupFormViewModel.onAmpConfigChange(
-                                ampConfig.copy(mid = it.toDouble())
-                            )
-                        }
-                        AmpSliderRow("High", ampConfig.high?.toFloat() ?: 0f) {
-                            setupFormViewModel.onAmpConfigChange(
-                                ampConfig.copy(high = it.toDouble())
-                            )
-                        }
-                        AmpSliderRow("Volume", ampConfig.volume?.toFloat() ?: 0f) {
-                            setupFormViewModel.onAmpConfigChange(
-                                ampConfig.copy(volume = it.toDouble())
-                            )
+                            }
+                            AmpSliderRow("Bass", ampConfig.bass?.toFloat() ?: 0f) {
+                                setupFormViewModel.onAmpConfigChange(
+                                    ampConfig.copy(bass = it.toDouble())
+                                )
+                            }
+                            AmpSliderRow("Mid", ampConfig.mid?.toFloat() ?: 0f) {
+                                setupFormViewModel.onAmpConfigChange(
+                                    ampConfig.copy(mid = it.toDouble())
+                                )
+                            }
+                            AmpSliderRow("High", ampConfig.high?.toFloat() ?: 0f) {
+                                setupFormViewModel.onAmpConfigChange(
+                                    ampConfig.copy(high = it.toDouble())
+                                )
+                            }
+                            AmpSliderRow("Volume", ampConfig.volume?.toFloat() ?: 0f) {
+                                setupFormViewModel.onAmpConfigChange(
+                                    ampConfig.copy(volume = it.toDouble())
+                                )
+                            }
                         }
                         TextFieldForm(
                             ampConfig.description.orEmpty(),

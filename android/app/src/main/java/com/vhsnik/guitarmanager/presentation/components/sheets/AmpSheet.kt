@@ -8,16 +8,14 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vhsnik.guitarmanager.R
 import com.vhsnik.guitarmanager.data.network.model.AmpRequestDto
 import com.vhsnik.guitarmanager.data.network.model.AmpResponseDto
 import com.vhsnik.guitarmanager.data.network.model.AmpTypesDto
-import com.vhsnik.guitarmanager.presentation.viewModel.EquipmentViewModel
 
 private val ampPlaceholders = Placeholders("Peavey", "Vypyr 30", "", "Фото усилителя")
 
@@ -28,7 +26,7 @@ fun AmpSheet(
     onSave: (ampRequest: AmpRequestDto, uri: Uri?) -> Unit,
     onDismiss: () -> Unit
 ) {
-    var ampType by remember { mutableStateOf(amp?.ampType ?: AmpTypesDto.HEAD) }
+    var ampType by rememberSaveable { mutableStateOf(amp?.ampType ?: AmpTypesDto.HEAD) }
     SheetTemplate(
         onDismiss, "усилитель", amp != null,
         R.drawable.amp_mock, amp?.brand.orEmpty(), amp?.model.orEmpty(),

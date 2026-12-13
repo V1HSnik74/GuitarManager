@@ -12,17 +12,15 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.unit.dp
-import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vhsnik.guitarmanager.R
 import com.vhsnik.guitarmanager.data.network.model.PedalRequestDto
 import com.vhsnik.guitarmanager.data.network.model.PedalResponseDto
 import com.vhsnik.guitarmanager.data.network.model.PedalTypesDto
-import com.vhsnik.guitarmanager.presentation.viewModel.EquipmentViewModel
 
 private val pedalPlaceholders = Placeholders("Ibanez", "Tubescreamer", "", "Фото педали")
 
@@ -33,7 +31,7 @@ fun PedalSheet(
     onDismiss: () -> Unit,
     onSave: (pedalRequest: PedalRequestDto, uri: Uri?) -> Unit
 ) {
-    var selectedPedalType by remember {
+    var selectedPedalType by rememberSaveable {
         mutableStateOf(
             pedal?.pedalType ?: PedalTypesDto.OVERDRIVE
         )
