@@ -21,9 +21,12 @@ import com.vhsnik.guitarmanager.data.repository.PedalRepository
 import com.vhsnik.guitarmanager.data.repository.SetupRepository
 import com.vhsnik.guitarmanager.presentation.components.SelectedEquipment
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import kotlin.time.Duration.Companion.milliseconds
 
 data class SetupFormUiState(
     val isLoading: Boolean = true,
@@ -54,6 +57,45 @@ class SetupFormViewModel @Inject constructor(
 
     private val _uiState = MutableStateFlow(SetupFormUiState())
     val uiState = _uiState.asStateFlow()
+
+    private val _searchQuery = MutableStateFlow("")
+    val searchQuery = _searchQuery.asStateFlow()
+
+    fun onSearchQueryChange(query: String) {
+        _searchQuery.value = query
+    }
+
+    @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
+    val searchResults: StateFlow<SearchState<SelectedEquipment>> = combine(
+        uiState.map {
+            it.guitars.map { g -> SelectedEquipment.Guitar(g) } +
+                    it.amps.map { a -> SelectedEquipment.Amp(a) } +
+                    it.pedals.map { p -> SelectedEquipment.Pedal(p) } +
+                    it.cabs.map { c -> SelectedEquipment.Cab(c) }
+        }.distinctUntilChanged(),
+        searchQuery.map { it.trim() }.debounce(300.milliseconds).distinctUntilChanged()
+    ) { all, query ->
+        all to query
+    }.transformLatest { (all, query) ->
+        if (query.isEmpty()) emit(SearchState.Idle)
+        else {
+            emit(SearchState.Searching(query))
+            val found = all.filter { equip ->
+                val title = when (equip) {
+                    is SelectedEquipment.Guitar -> "${equip.item.brand} ${equip.item.model}"
+                    is SelectedEquipment.Amp -> "${equip.item.brand} ${equip.item.model}"
+                    is SelectedEquipment.Pedal -> "${equip.item.brand} ${equip.item.model}"
+                    is SelectedEquipment.Cab -> "${equip.item.brand} ${equip.item.model}"
+                }
+                title.contains(query, ignoreCase = true)
+            }
+            emit(SearchState.Results(found))
+        }
+    }.stateIn(
+        viewModelScope,
+        SharingStarted.WhileSubscribed(5000),
+        SearchState.Idle
+    )
 
     init {
         loadInitData()

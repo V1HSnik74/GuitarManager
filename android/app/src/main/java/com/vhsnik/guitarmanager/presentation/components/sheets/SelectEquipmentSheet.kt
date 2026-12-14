@@ -34,6 +34,7 @@ import com.vhsnik.guitarmanager.data.network.model.GuitarResponseDto
 import com.vhsnik.guitarmanager.data.network.model.PedalResponseDto
 import com.vhsnik.guitarmanager.presentation.components.*
 import com.vhsnik.guitarmanager.presentation.components.SelectedEquipment.*
+import com.vhsnik.guitarmanager.presentation.viewModel.SearchState
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -44,13 +45,41 @@ fun SelectEquipmentSheet(
     cabs: List<CabResponseDto>,
     pedals: List<PedalResponseDto>,
     selectedEquipment: List<SelectedEquipment>,
+    searchQuery: String,
+    searchState: SearchState<SelectedEquipment>,
+    onSearchQueryChange: (String) -> Unit,
     onToggleItem: (SelectedEquipment) -> Unit,
     onDismiss: () -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
     var selectedTab by rememberSaveable { mutableStateOf(EquipmentType.GUITAR) }
-    var searchQuery by rememberSaveable { mutableStateOf("") }
+    val displayGuitars = when (searchState) {
+        is SearchState.Idle -> guitars
+        is SearchState.Results -> searchState.items.filterIsInstance<Guitar>().map { it.item }
+        is SearchState.Searching -> emptyList()
+    }
+    val displayAmps = when (searchState) {
+        is SearchState.Idle -> amps
+        is SearchState.Results -> searchState.items.filterIsInstance<Amp>().map { it.item }
+        is SearchState.Searching -> emptyList()
+    }
+    val displayPedals = when (searchState) {
+        is SearchState.Idle -> pedals
+        is SearchState.Results -> searchState.items.filterIsInstance<Pedal>().map { it.item }
+        is SearchState.Searching -> emptyList()
+    }
+    val displayCabs = when (searchState) {
+        is SearchState.Idle -> cabs
+        is SearchState.Results -> searchState.items.filterIsInstance<Cab>().map { it.item }
+        is SearchState.Searching -> emptyList()
+    }
+    val isCurrentTabEmpty = when (selectedTab) {
+        EquipmentType.GUITAR -> displayGuitars.isEmpty()
+        EquipmentType.AMP -> displayAmps.isEmpty()
+        EquipmentType.PEDAL -> displayPedals.isEmpty()
+        EquipmentType.CAB -> displayCabs.isEmpty()
+    }
     val closeSheet: () -> Unit = {
         scope.launch { sheetState.hide() }.invokeOnCompletion {
             if (!sheetState.isVisible) onDismiss()
@@ -106,7 +135,7 @@ fun SelectEquipmentSheet(
             TextFieldAuthorization(
                 "Найти гитары, педали...",
                 Icons.Outlined.Search, searchQuery
-            ) { searchQuery = it }
+            ) { onSearchQueryChange(it) }
             Surface(
                 shape = RoundedCornerShape(12.dp),
                 color = MaterialTheme.colorScheme.surfaceContainer,
@@ -150,62 +179,95 @@ fun SelectEquipmentSheet(
                     }
                 }
             }
-            LazyColumn(
-                Modifier
-                    .fillMaxWidth()
-                    .weight(1f),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                contentPadding = PaddingValues(vertical = 4.dp)
-            ) {
-                when (selectedTab) {
-                    EquipmentType.GUITAR -> items(guitars, key = { it.id }) {
-                        val item = Guitar(it)
-                        PickerEquipmentItemCard(
-                            "${it.brand} ${it.model}",
-                            "${it.guitarType}•${it.stringsCount} струн•${it.pickupType}",
-                            R.drawable.guitar_mock,
-                            item in selectedEquipment,
-                            it.imageUrl
-                        ) { onToggleItem(item) }
-                    }
-
-                    EquipmentType.AMP -> items(amps, key = { it.id }) {
-                        val item = Amp(it)
-                        PickerEquipmentItemCard(
-                            "${it.brand} ${it.model}",
-                            it.ampType.label,
-                            R.drawable.amp_mock,
-                            item in selectedEquipment,
-                            it.imageUrl
-                        ) { onToggleItem(item) }
-                    }
-
-                    EquipmentType.PEDAL -> items(pedals, key = { it.id }) {
-                        val item = Pedal(it)
-                        PickerEquipmentItemCard(
-                            "${it.brand} ${it.model}",
-                            it.pedalType.label,
-                            R.drawable.pedal_mock,
-                            selectedEquipment.any { sel ->
-                                sel is Pedal && sel.item.id == it.id
-                            },
-                            it.imageUrl
-                        ) { onToggleItem(item) }
-                    }
-
-                    EquipmentType.CAB -> items(cabs, key = { it.id }) {
-                        val item = Cab(it)
-                        PickerEquipmentItemCard(
-                            "${it.brand} ${it.model}",
-                            it.speakers,
-                            R.drawable.cab_mock,
-                            item in selectedEquipment,
-                            it.imageUrl
-                        ) { onToggleItem(item) }
+            when {
+                searchState is SearchState.Searching -> {
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .weight(1f),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator(color = MaterialTheme.colorScheme.primaryContainer)
                     }
                 }
 
+                isCurrentTabEmpty -> {
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .weight(1f),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            if (searchState is SearchState.Results)
+                                "По запросу \"${searchQuery.trim()}\" ничего не найдено"
+                            else
+                                "В этой категории пока нет оборудования",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+
+                else -> {
+                    LazyColumn(
+                        Modifier
+                            .fillMaxWidth()
+                            .weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        contentPadding = PaddingValues(vertical = 4.dp)
+                    ) {
+                        when (selectedTab) {
+                            EquipmentType.GUITAR -> items(displayGuitars, key = { it.id }) {
+                                val item = Guitar(it)
+                                PickerEquipmentItemCard(
+                                    "${it.brand} ${it.model}",
+                                    "${it.guitarType}•${it.stringsCount} струн•${it.pickupType}",
+                                    R.drawable.guitar_mock,
+                                    item in selectedEquipment,
+                                    it.imageUrl
+                                ) { onToggleItem(item) }
+                            }
+
+                            EquipmentType.AMP -> items(displayAmps, key = { it.id }) {
+                                val item = Amp(it)
+                                PickerEquipmentItemCard(
+                                    "${it.brand} ${it.model}",
+                                    it.ampType.label,
+                                    R.drawable.amp_mock,
+                                    item in selectedEquipment,
+                                    it.imageUrl
+                                ) { onToggleItem(item) }
+                            }
+
+                            EquipmentType.PEDAL -> items(displayPedals, key = { it.id }) {
+                                val item = Pedal(it)
+                                PickerEquipmentItemCard(
+                                    "${it.brand} ${it.model}",
+                                    it.pedalType.label,
+                                    R.drawable.pedal_mock,
+                                    selectedEquipment.any { sel ->
+                                        sel is Pedal && sel.item.id == it.id
+                                    },
+                                    it.imageUrl
+                                ) { onToggleItem(item) }
+                            }
+
+                            EquipmentType.CAB -> items(displayCabs, key = { it.id }) {
+                                val item = Cab(it)
+                                PickerEquipmentItemCard(
+                                    "${it.brand} ${it.model}",
+                                    it.speakers,
+                                    R.drawable.cab_mock,
+                                    item in selectedEquipment,
+                                    it.imageUrl
+                                ) { onToggleItem(item) }
+                            }
+                        }
+                    }
+                }
             }
+
             BigButtonGreen("Применить", closeSheet, isEnabled = true)
         }
     }

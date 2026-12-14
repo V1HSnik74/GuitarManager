@@ -59,6 +59,8 @@ fun SetupFormScreen(
     ) { it?.let { uri = it } }
     var isSelectEquipmentOpened by remember { mutableStateOf(false) }
     val uiState by setupFormViewModel.uiState.collectAsStateWithLifecycle()
+    val searchQuery by setupFormViewModel.searchQuery.collectAsStateWithLifecycle()
+    val searchState by setupFormViewModel.searchResults.collectAsStateWithLifecycle()
     val setup = uiState.setup
     var name by rememberSaveable(setup?.id) { mutableStateOf(setup?.name ?: "") }
     var notes by rememberSaveable(setup?.id) { mutableStateOf(setup?.description ?: "") }
@@ -341,8 +343,13 @@ fun SetupFormScreen(
     if (isSelectEquipmentOpened) {
         SelectEquipmentSheet(
             uiState.guitars, uiState.amps, uiState.cabs, uiState.pedals, selectedEquipment,
+            searchQuery, searchState,
+            { setupFormViewModel.onSearchQueryChange(it) },
             { setupFormViewModel.toggleEquipment(it) }
-        ) { isSelectEquipmentOpened = false }
+        ) {
+            setupFormViewModel.onSearchQueryChange("")
+            isSelectEquipmentOpened = false
+        }
     }
 }
 

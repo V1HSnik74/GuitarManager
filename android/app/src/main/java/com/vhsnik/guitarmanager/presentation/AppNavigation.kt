@@ -98,6 +98,9 @@ fun AppNavigation(mainViewModel: MainViewModel = hiltViewModel()) {
             globalSnackbarHostState.showSnackbar(ErrorToastVisuals(message, title))
         }
     }
+    LaunchedEffect(currentRoute) {
+        isSearchActive = false
+    }
     Scaffold(
         topBar = {
             when {

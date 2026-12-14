@@ -9,9 +9,12 @@ import com.vhsnik.guitarmanager.data.network.model.*
 import com.vhsnik.guitarmanager.data.repository.*
 import com.vhsnik.guitarmanager.presentation.components.EquipmentType
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import kotlin.time.Duration.Companion.milliseconds
 
 data class EquipmentUiState(
     val isScreenLoading: Boolean = true,
@@ -35,6 +38,12 @@ data class EquipmentItem(
     val imageUrl: String?
 )
 
+sealed interface SearchState<out T> {
+    data class Results<T>(val items: List<T>) : SearchState<T>
+    data class Searching(val query: String) : SearchState<Nothing>
+    data  object Idle : SearchState<Nothing>
+}
+
 @HiltViewModel
 class EquipmentViewModel @Inject constructor(
     private val guitarRepository: GuitarRepository,
@@ -53,6 +62,32 @@ class EquipmentViewModel @Inject constructor(
     init {
         loadEquipment()
     }
+
+    private val _searchQuery = MutableStateFlow("")
+    val searchQuery = _searchQuery.asStateFlow()
+
+    fun onSearchQueryChange(query: String) {
+        _searchQuery.value = query
+    }
+
+    @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
+    val searchResults: StateFlow<SearchState<EquipmentItem>> = combine(
+        equipmentUiState.map { it.allEquipment }.distinctUntilChanged(),
+        searchQuery.map { it.trim() }.debounce(300.milliseconds).distinctUntilChanged()
+    ) { allEquipment, query ->
+        allEquipment to query
+    }.transformLatest { (allEquipment, query) ->
+        if (query.isEmpty()) emit(SearchState.Idle)
+        else {
+            emit(SearchState.Searching(query))
+            val found = allEquipment.filter { it.title.contains(query, ignoreCase = true) }
+            emit(SearchState.Results(found))
+        }
+    }.stateIn(
+        viewModelScope,
+        SharingStarted.WhileSubscribed(5000),
+        SearchState.Idle
+    )
 
     private fun loadEquipment() {
         viewModelScope.launch {

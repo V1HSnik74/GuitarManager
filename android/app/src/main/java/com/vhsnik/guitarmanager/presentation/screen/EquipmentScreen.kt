@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.SearchOff
 import androidx.compose.material.icons.outlined.Speaker
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -35,6 +36,7 @@ import com.vhsnik.guitarmanager.presentation.components.*
 import com.vhsnik.guitarmanager.presentation.components.sheets.*
 import com.vhsnik.guitarmanager.presentation.viewModel.EquipmentItem
 import com.vhsnik.guitarmanager.presentation.viewModel.EquipmentViewModel
+import com.vhsnik.guitarmanager.presentation.viewModel.SearchState
 
 enum class EquipmentTabs(val label: String) {
     ALL("Все"),
@@ -60,15 +62,24 @@ fun EquipmentScreen(
     equipmentViewModel: EquipmentViewModel = hiltViewModel()
 ) {
     var selectedTab by remember { mutableStateOf(EquipmentTabs.ALL) }
-    var searchQuery by remember { mutableStateOf("") }
+    val searchQuery by equipmentViewModel.searchQuery.collectAsStateWithLifecycle()
+    val searchState by equipmentViewModel.searchResults.collectAsStateWithLifecycle()
     val equipmentUiState by equipmentViewModel.equipmentUiState.collectAsStateWithLifecycle()
-    val displayItems = remember(equipmentUiState.allEquipment, selectedTab) {
+    LaunchedEffect(isSearchBarVisible) {
+        if (!isSearchBarVisible) equipmentViewModel.onSearchQueryChange("")
+    }
+    val sourceItems = when (val state = searchState) {
+        is SearchState.Idle -> equipmentUiState.allEquipment
+        is SearchState.Results -> state.items
+        is SearchState.Searching -> emptyList()
+    }
+    val displayItems = remember(sourceItems, selectedTab) {
         when (selectedTab) {
-            EquipmentTabs.ALL -> equipmentUiState.allEquipment
-            EquipmentTabs.GUITARS -> equipmentUiState.allEquipment.filter { it.type == EquipmentType.GUITAR }
-            EquipmentTabs.AMPS -> equipmentUiState.allEquipment.filter { it.type == EquipmentType.AMP }
-            EquipmentTabs.CABS -> equipmentUiState.allEquipment.filter { it.type == EquipmentType.CAB }
-            EquipmentTabs.PEDALS -> equipmentUiState.allEquipment.filter { it.type == EquipmentType.PEDAL }
+            EquipmentTabs.ALL -> sourceItems
+            EquipmentTabs.GUITARS -> sourceItems.filter { it.type == EquipmentType.GUITAR }
+            EquipmentTabs.AMPS -> sourceItems.filter { it.type == EquipmentType.AMP }
+            EquipmentTabs.CABS -> sourceItems.filter { it.type == EquipmentType.CAB }
+            EquipmentTabs.PEDALS -> sourceItems.filter { it.type == EquipmentType.PEDAL }
         }
     }
     var currentSheet by remember { mutableStateOf<SheetsEquipment?>(null) }
@@ -100,65 +111,76 @@ fun EquipmentScreen(
             EquipmentFilterBar(selectedTab) { selectedTab = it }
             AnimatedVisibility(isSearchBarVisible) {
                 TextFieldAuthorization(
-                    "Поиск пресетов, гитар...",
+                    "Поиск оборудования...",
                     icon = Icons.Outlined.Search,
                     value = searchQuery
-                ) { searchQuery = it }
+                ) { equipmentViewModel.onSearchQueryChange(it) }
             }
-            if (equipmentUiState.isScreenLoading) {
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .weight(1f),
-                    contentAlignment = Alignment.Center
-                ) {
-                    CircularProgressIndicator(
-                        color = MaterialTheme.colorScheme.primaryContainer
-                    )
-                }
-            }
-            if (displayItems.isNotEmpty()) {
-                LazyColumn(
-                    Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    items(
-                        displayItems,
-                        key = { "${it.type}:${it.id}" }) {
-                        EquipmentSetupCard(
-                            it.imageUrl, { onEquipmentClick(it.id, it.type) },
-                            {
-                                idToEdit = it.id
-                                currentSheet = when (it.type) {
-                                    EquipmentType.GUITAR -> SheetsEquipment.Guitar
-                                    EquipmentType.AMP -> SheetsEquipment.Amp
-                                    EquipmentType.PEDAL -> SheetsEquipment.Pedal
-                                    EquipmentType.CAB -> SheetsEquipment.Cab
-                                }
-                            }, {
-                                itemToDelete = it
-                                currentSheet = SheetsEquipment.Delete
-                            }, it.title,
-                            it.type.title,
-                            it.type.image
+            when {
+                equipmentUiState.isScreenLoading || searchState is SearchState.Searching -> {
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .weight(1f),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator(
+                            color = MaterialTheme.colorScheme.primaryContainer
                         )
                     }
                 }
-            }
-            if (!equipmentUiState.isScreenLoading && displayItems.isEmpty()) {
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .weight(1f),
-                    contentAlignment = Alignment.Center
-                ) {
-                    NoContentCard(
-                        "Оборудования пока нет",
-                        "Добавляйте гитары, усилители, кабинеты и педали, " +
-                                "чтобы начать создавать пресеты",
-                        Icons.Outlined.Speaker
-                    )
+
+                displayItems.isNotEmpty() -> {
+                    LazyColumn(
+                        Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        items(
+                            displayItems,
+                            key = { "${it.type}:${it.id}" }) {
+                            EquipmentSetupCard(
+                                it.imageUrl, { onEquipmentClick(it.id, it.type) },
+                                {
+                                    idToEdit = it.id
+                                    currentSheet = when (it.type) {
+                                        EquipmentType.GUITAR -> SheetsEquipment.Guitar
+                                        EquipmentType.AMP -> SheetsEquipment.Amp
+                                        EquipmentType.PEDAL -> SheetsEquipment.Pedal
+                                        EquipmentType.CAB -> SheetsEquipment.Cab
+                                    }
+                                }, {
+                                    itemToDelete = it
+                                    currentSheet = SheetsEquipment.Delete
+                                }, it.title,
+                                it.type.title,
+                                it.type.image
+                            )
+                        }
+                    }
+                }
+
+                else -> {
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .weight(1f),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (searchState is SearchState.Results) {
+                            NoContentCard(
+                                "Ничего не найдено",
+                                "По запросу \"${searchQuery.trim()}\" оборудование не найдено",
+                                Icons.Outlined.SearchOff
+                            )
+                        } else
+                            NoContentCard(
+                                "Оборудования пока нет",
+                                "Добавляйте гитары, усилители, кабинеты и педали, " +
+                                        "чтобы начать создавать пресеты",
+                                Icons.Outlined.Speaker
+                            )
+                    }
                 }
             }
             BigButtonGreen(
