@@ -1,6 +1,7 @@
 package ru.ksenia.NauJava.config;
 
 import jakarta.servlet.http.HttpServletResponse;
+
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Bean;
@@ -16,6 +17,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.web.servlet.HandlerExceptionResolver;
+
 import ru.ksenia.NauJava.entity.User;
 import ru.ksenia.NauJava.enums.Role;
 import ru.ksenia.NauJava.repository.UserRepository;
@@ -48,7 +50,8 @@ public class SpringSecurityConfig {
                         .accessDeniedHandler(((request, response, accessDeniedException) ->
                                 resolver.resolveException(request, response, null, accessDeniedException))))
                 .authorizeHttpRequests((requests) -> requests
-                        .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**", "/api/*/admin/**", "/api/*/admin").hasRole("ADMIN")
+                        .requestMatchers("/", "/index.html", "/assets/**", "/favicon.svg").permitAll()
+                        .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**", "/api/*/admin/**", "/api/*/admin", "/api/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/auth/**").permitAll()
                         .anyRequest().authenticated())
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);

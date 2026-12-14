@@ -19,3 +19,6 @@ android/local.properties
 **/.gradle/
 **/build/
 .kotlin/
+admin-web/node_modules/
+admin-web/dist/
+backend/src/main/resources/static/

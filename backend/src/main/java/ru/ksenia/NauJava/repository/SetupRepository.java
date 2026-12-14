@@ -33,6 +33,6 @@ public interface SetupRepository extends JpaRepository<Setup, Long> {
     boolean existsByAmpId(Long ampId);
 
     @Override
-    @EntityGraph(attributePaths = {"guitar", "amp", "cab", "pedalboard", "pedalboard.pedal"})
+    @EntityGraph(attributePaths = {"user", "guitar", "amp", "cab", "pedalboard", "pedalboard.pedal"})
     List<Setup> findAll();
 }
