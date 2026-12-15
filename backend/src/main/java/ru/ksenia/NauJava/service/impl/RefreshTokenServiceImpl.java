@@ -2,8 +2,11 @@ package ru.ksenia.NauJava.service.impl;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import lombok.extern.slf4j.Slf4j;
 import ru.ksenia.NauJava.entity.RefreshToken;
 import ru.ksenia.NauJava.entity.User;
 import ru.ksenia.NauJava.exception.RefreshTokenException;
@@ -18,6 +21,7 @@ import java.util.HexFormat;
 import java.util.UUID;
 
 
+@Slf4j
 @Service
 public class RefreshTokenServiceImpl implements RefreshTokenService {
     private final RefreshTokenRepository refreshTokenRepository;
@@ -65,6 +69,14 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
     @Transactional
     public void revokeAllForUser(Long userId) {
         refreshTokenRepository.deleteByUserId(userId);
+    }
+
+    @Override
+    @Scheduled(cron = "0 0 3 * * *")
+    @Transactional
+    public void cleanupExpiredTokens() {
+        long deleted = refreshTokenRepository.deleteAllByExpiresAtBefore(Instant.now());
+        if (deleted > 0) log.info("Удалено {} истекших refresh-токенов", deleted);
     }
 
     private String hash(String token) {

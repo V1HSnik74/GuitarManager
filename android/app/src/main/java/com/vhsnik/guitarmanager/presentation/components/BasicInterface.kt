@@ -68,12 +68,13 @@ fun TopBarButton(onClick: () -> Unit, icon: ImageVector, contentDesc: String) {
 }
 
 @Composable
-fun ProfilePick(usernameFirstLetter: String) {
+fun ProfilePick(usernameFirstLetter: String, onClick: () -> Unit = {}) {
     Surface(
         shape = CircleShape,
         color = MaterialTheme.colorScheme.primaryContainer,
         contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-        modifier = Modifier.size(36.dp)
+        modifier = Modifier.size(36.dp),
+        onClick = onClick
     ) {
         Box(contentAlignment = Alignment.Center) {
             Text(
@@ -192,7 +193,12 @@ enum class TopBarObjects {
 }
 
 @Composable
-fun TopBarVar1(tobBarObject: TopBarObjects, onClick: () -> Unit = {}) {
+fun TopBarVar1(
+    tobBarObject: TopBarObjects,
+    onClick: () -> Unit = {},
+    onClickProfile: () -> Unit = {},
+    profileLetter: String = "U"
+) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -203,7 +209,7 @@ fun TopBarVar1(tobBarObject: TopBarObjects, onClick: () -> Unit = {}) {
     ) {
         AppName()
         when (tobBarObject) {
-            TopBarObjects.PROFILE -> ProfilePick("U")
+            TopBarObjects.PROFILE -> ProfilePick(profileLetter, onClickProfile)
             TopBarObjects.SEARCH -> TopBarButton(
                 onClick,
                 Icons.Default.Search,

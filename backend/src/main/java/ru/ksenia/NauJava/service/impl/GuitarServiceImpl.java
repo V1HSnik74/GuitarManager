@@ -1,13 +1,13 @@
 package ru.ksenia.NauJava.service.impl;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.rest.webmvc.ResourceNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import ru.ksenia.NauJava.dto.GuitarRequest;
 import ru.ksenia.NauJava.dto.GuitarResponse;
 import ru.ksenia.NauJava.entity.Guitar;
 import ru.ksenia.NauJava.entity.User;
+import ru.ksenia.NauJava.exception.ResourceNotFoundException;
 import ru.ksenia.NauJava.repository.GuitarRepository;
 import ru.ksenia.NauJava.repository.SetupRepository;
 import ru.ksenia.NauJava.repository.UserRepository;
@@ -64,11 +64,13 @@ public class GuitarServiceImpl implements GuitarService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public GuitarResponse getGuitarById(Long id, Long userId) {
         return GuitarResponse.fromEntity(getGuitar(id, userId));
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<GuitarResponse> getAllGuitarsByUserId(Long userId) {
         return guitarRepository.findAllByUserId(userId).stream()
                 .map(GuitarResponse::fromEntity)
@@ -76,6 +78,7 @@ public class GuitarServiceImpl implements GuitarService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<GuitarResponse> getAllGuitarsAdmin() {
         return guitarRepository.findAll().stream()
                 .map(GuitarResponse::fromEntity)

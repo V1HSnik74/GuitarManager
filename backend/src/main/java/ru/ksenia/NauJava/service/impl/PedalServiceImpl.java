@@ -1,13 +1,13 @@
 package ru.ksenia.NauJava.service.impl;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.rest.webmvc.ResourceNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import ru.ksenia.NauJava.dto.PedalRequest;
 import ru.ksenia.NauJava.dto.PedalResponse;
 import ru.ksenia.NauJava.entity.Pedal;
 import ru.ksenia.NauJava.entity.User;
+import ru.ksenia.NauJava.exception.ResourceNotFoundException;
 import ru.ksenia.NauJava.repository.PedalRepository;
 import ru.ksenia.NauJava.repository.PedalSlotRepository;
 import ru.ksenia.NauJava.repository.UserRepository;
@@ -64,11 +64,13 @@ public class PedalServiceImpl implements PedalService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public PedalResponse getPedalById(Long id, Long userId) {
         return PedalResponse.fromEntity(getPedal(id, userId));
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<PedalResponse> getPedalsByUserId(Long userId) {
         return pedalRepository.findAllByUserId(userId).stream()
                 .map(PedalResponse::fromEntity)
@@ -76,6 +78,7 @@ public class PedalServiceImpl implements PedalService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<PedalResponse> getAllPedalsAdmin() {
         return pedalRepository.findAll().stream()
                 .map(PedalResponse::fromEntity)

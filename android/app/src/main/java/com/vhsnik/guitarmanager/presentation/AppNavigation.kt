@@ -45,12 +45,14 @@ sealed class Screen(val route: String) {
     object PedalDetails : Screen("PedalDetailsScreen/{id}")
     object SetupForm : Screen("SetupFormScreen?id={id}")
     object SetupDetails : Screen("SetupDetailsScreen/{id}")
+    object Profile : Screen("ProfileScreen")
 }
 
 private val mainTabRoutes = setOf(
     Screen.Home.route,
     Screen.Setups.route,
-    Screen.Equipment.route
+    Screen.Equipment.route,
+    Screen.Profile.route
 )
 
 private val detailsRoutes = setOf(
@@ -67,6 +69,7 @@ fun AppNavigation(mainViewModel: MainViewModel = hiltViewModel()) {
     val exitEasing = CubicBezierEasing(0.3f, 0f, 1f, 1f)
     val navController = rememberNavController()
     val isAuthorized by mainViewModel.isUserAuthorized.collectAsStateWithLifecycle()
+    val user by mainViewModel.currentUser.collectAsStateWithLifecycle()
     if (isAuthorized == null) {
         Box(
             modifier = Modifier
@@ -81,6 +84,7 @@ fun AppNavigation(mainViewModel: MainViewModel = hiltViewModel()) {
         Screen.Home.route -> BottomNavTab.Home
         Screen.Setups.route, Screen.SetupDetails.route -> BottomNavTab.Setups
         Screen.Equipment.route, in detailsRoutes -> BottomNavTab.Equipment
+        Screen.Profile.route -> BottomNavTab.Profile
         else -> BottomNavTab.Home
     }
     val startDestination = if (isAuthorized == true)
@@ -101,14 +105,28 @@ fun AppNavigation(mainViewModel: MainViewModel = hiltViewModel()) {
     LaunchedEffect(currentRoute) {
         isSearchActive = false
     }
+    LaunchedEffect(isAuthorized) {
+        if (isAuthorized == false && currentRoute != Screen.SignIn.route &&
+            currentRoute != Screen.SignUp.route
+        ) {
+            navController.navigate(Screen.SignIn.route) {
+                popUpTo(0) { inclusive = true }
+            }
+        }
+    }
     Scaffold(
         topBar = {
             when {
-                showTopBarVar1 && currentRoute == Screen.Home.route ->
-                    TopBarVar1(TopBarObjects.PROFILE)
+                showTopBarVar1 && (currentRoute == Screen.Home.route || currentRoute == Screen.Profile.route) ->
+                    TopBarVar1(
+                        TopBarObjects.PROFILE,
+                        onClickProfile =
+                            { if (currentRoute == Screen.Home.route) navController.navigate(Screen.Profile.route) },
+                        profileLetter = user?.username?.firstOrNull()?.uppercase() ?: "U"
+                    )
 
                 showTopBarVar1 ->
-                    TopBarVar1(TopBarObjects.SEARCH) { isSearchActive = !isSearchActive }
+                    TopBarVar1(TopBarObjects.SEARCH, { isSearchActive = !isSearchActive })
 
                 showTopBarVar2 -> {
                     val title = when (currentRoute) {
@@ -137,7 +155,7 @@ fun AppNavigation(mainViewModel: MainViewModel = hiltViewModel()) {
                             BottomNavTab.Home -> Screen.Home.route
                             BottomNavTab.Setups -> Screen.Setups.route
                             BottomNavTab.Equipment -> Screen.Equipment.route
-                            else -> Screen.Home.route
+                            BottomNavTab.Profile -> Screen.Profile.route
                         }
                         if (currentRoute != target) {
                             navController.navigate(target) {
@@ -361,6 +379,14 @@ fun AppNavigation(mainViewModel: MainViewModel = hiltViewModel()) {
                     }
                     navController.navigate(route)
                 }, setupDetailViewModel)
+            }
+
+            composable(
+                Screen.Profile.route
+            ) {
+                val profileViewModel: ProfileViewModel = hiltViewModel()
+                ShowErrorsEquipment(profileViewModel.events, "Ошибка профиля", showSnackbar)
+                ProfileScreen(profileViewModel)
             }
         }
     }

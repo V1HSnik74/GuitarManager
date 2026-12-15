@@ -8,4 +8,5 @@ public interface RefreshTokenService {
     RefreshToken rotate(String token);
     void revoke(String token);
     void revokeAllForUser(Long userId);
+    void cleanupExpiredTokens();
 }

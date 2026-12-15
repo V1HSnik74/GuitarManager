@@ -10,6 +10,7 @@ import com.vhsnik.guitarmanager.data.repository.CabRepository
 import com.vhsnik.guitarmanager.data.repository.GuitarRepository
 import com.vhsnik.guitarmanager.data.repository.PedalRepository
 import com.vhsnik.guitarmanager.data.repository.SetupRepository
+import com.vhsnik.guitarmanager.data.repository.UserRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -18,7 +19,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 data class HomeUiState(
@@ -27,7 +27,8 @@ data class HomeUiState(
     val ampsCount: Int = 0,
     val cabsCount: Int = 0,
     val pedalsCount: Int = 0,
-    val isLoading: Boolean = true
+    val isLoading: Boolean = true,
+    val username: String = ""
 )
 
 private data class EquipmentCounts(
@@ -45,7 +46,8 @@ class HomeViewModel @Inject constructor(
     cabRepository: CabRepository,
     pedalRepository: PedalRepository,
     setupRepository: SetupRepository,
-    private val recentlyOpenedSetupsDataStore: RecentlyOpenedSetupsDataStore
+    userRepository: UserRepository,
+    recentlyOpenedSetupsDataStore: RecentlyOpenedSetupsDataStore
 ) : ViewModel() {
 
     private val _errorEvents = MutableSharedFlow<String>()
@@ -55,7 +57,7 @@ class HomeViewModel @Inject constructor(
         ampRepository.getAllAmpsUser(),
         cabRepository.getAllCabsUser(),
         pedalRepository.getAllPedalsUser()
-    ) { guitars, amps, cabs, pedals ->
+    ) { guitars, amps, cabs, pedals->
         val isLoading = guitars is NetworkResult.Loading ||
                 amps is NetworkResult.Loading ||
                 cabs is NetworkResult.Loading ||
@@ -74,8 +76,10 @@ class HomeViewModel @Inject constructor(
     val homeUiState: StateFlow<HomeUiState> = combine(
         setupRepository.getAllSetupsUser(),
         equipmentFlow,
-        recentlyOpenedSetupsDataStore.recentSetupIdsFlow
-    ) { setups, equipment, recentSetupsIds ->
+        recentlyOpenedSetupsDataStore.recentSetupIdsFlow,
+        userRepository.currentUser
+    ) { setups, equipment, recentSetupsIds, user ->
+        val username = user?.username.orEmpty()
         val isLoading = equipment.isLoading || setups is NetworkResult.Loading
         val allSetups = if (setups is NetworkResult.Success) setups.data else emptyList()
         val recentSetups = if (recentSetupsIds.isNotEmpty()) {
@@ -92,17 +96,12 @@ class HomeViewModel @Inject constructor(
             equipment.ampsCount,
             equipment.cabsCount,
             equipment.pedalsCount,
-            isLoading
+            isLoading,
+            username
         )
     }.stateIn(
         viewModelScope,
         SharingStarted.WhileSubscribed(5000),
         HomeUiState()
     )
-
-    fun onSetupClicked(setupId: Long) {
-        viewModelScope.launch {
-            recentlyOpenedSetupsDataStore.rememberSetupOpened(setupId)
-        }
-    }
 }

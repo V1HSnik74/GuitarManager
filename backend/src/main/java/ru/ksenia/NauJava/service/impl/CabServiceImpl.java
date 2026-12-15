@@ -1,13 +1,13 @@
 package ru.ksenia.NauJava.service.impl;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.rest.webmvc.ResourceNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import ru.ksenia.NauJava.dto.CabRequest;
 import ru.ksenia.NauJava.dto.CabResponse;
 import ru.ksenia.NauJava.entity.Cab;
 import ru.ksenia.NauJava.entity.User;
+import ru.ksenia.NauJava.exception.ResourceNotFoundException;
 import ru.ksenia.NauJava.repository.CabRepository;
 import ru.ksenia.NauJava.repository.SetupRepository;
 import ru.ksenia.NauJava.repository.UserRepository;
@@ -64,11 +64,13 @@ public class CabServiceImpl implements CabService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public CabResponse getCabById(Long id, Long userId) {
         return CabResponse.fromEntity(getCab(id, userId));
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<CabResponse> getAllCabsByUser(Long userId) {
         return cabRepository.findAllByUserId(userId).stream()
                 .map(CabResponse::fromEntity)
@@ -76,6 +78,7 @@ public class CabServiceImpl implements CabService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<CabResponse> getAllCabsAdmin() {
         return cabRepository.findAll().stream()
                 .map(CabResponse::fromEntity)

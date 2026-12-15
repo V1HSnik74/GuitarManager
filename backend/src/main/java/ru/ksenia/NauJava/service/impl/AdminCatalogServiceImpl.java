@@ -1,5 +1,6 @@
 package ru.ksenia.NauJava.service.impl;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,6 +29,7 @@ public class AdminCatalogServiceImpl implements AdminCatalogService {
     private final PedalRepository pedalRepository;
     private final SetupRepository setupRepository;
 
+    @Autowired
     public AdminCatalogServiceImpl(GuitarRepository guitarRepository, AmpRepository ampRepository, CabRepository cabRepository, PedalRepository pedalRepository, SetupRepository setupRepository) {
         this.guitarRepository = guitarRepository;
         this.ampRepository = ampRepository;

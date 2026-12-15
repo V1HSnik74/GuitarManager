@@ -1,7 +1,6 @@
 package ru.ksenia.NauJava.service.impl;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.rest.webmvc.ResourceNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import ru.ksenia.NauJava.dto.PedalSlotRequest;
@@ -11,6 +10,7 @@ import ru.ksenia.NauJava.entity.Pedal;
 import ru.ksenia.NauJava.entity.PedalSlot;
 import ru.ksenia.NauJava.entity.Setup;
 import ru.ksenia.NauJava.entity.User;
+import ru.ksenia.NauJava.exception.ResourceNotFoundException;
 import ru.ksenia.NauJava.repository.*;
 import ru.ksenia.NauJava.service.interfaces.CloudinaryService;
 import ru.ksenia.NauJava.service.interfaces.SetupService;

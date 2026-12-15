@@ -34,6 +34,13 @@ fun HomeScreen(
     homeViewModel: HomeViewModel = hiltViewModel()
 ) {
     val homeUiState by homeViewModel.homeUiState.collectAsStateWithLifecycle()
+    if (homeUiState.isLoading) {
+        Box(
+            Modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center
+        ) { CircularProgressIndicator(color = MaterialTheme.colorScheme.primaryContainer) }
+        return
+    }
     Column(
         Modifier
             .fillMaxSize()
@@ -45,8 +52,11 @@ fun HomeScreen(
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(24.dp)
         ) {
+            val greeting = if (homeUiState.username.isNotBlank()) {
+                "${getGreetingByTimeOfDay()}, ${homeUiState.username}!"
+            } else "${getGreetingByTimeOfDay()}!"
             Text(
-                "${getGreetingByTimeOfDay()}, Пользователь!",
+                greeting,
                 style = MaterialTheme.typography.displayLarge,
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.padding(top = 12.dp)

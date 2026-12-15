@@ -1,13 +1,13 @@
 package ru.ksenia.NauJava.service.impl;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.rest.webmvc.ResourceNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import ru.ksenia.NauJava.dto.AmpRequest;
 import ru.ksenia.NauJava.dto.AmpResponse;
 import ru.ksenia.NauJava.entity.Amp;
 import ru.ksenia.NauJava.entity.User;
+import ru.ksenia.NauJava.exception.ResourceNotFoundException;
 import ru.ksenia.NauJava.repository.AmpRepository;
 import ru.ksenia.NauJava.repository.SetupRepository;
 import ru.ksenia.NauJava.repository.UserRepository;
@@ -64,11 +64,13 @@ public class AmpServiceImpl implements AmpService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public AmpResponse getAmpById(Long id, Long userId) {
         return AmpResponse.fromEntity(getAmp(id, userId));
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<AmpResponse> getAmpsByUserId(Long userId) {
         return ampRepository.findAllByUserId(userId).stream()
                 .map(AmpResponse::fromEntity)
@@ -76,6 +78,7 @@ public class AmpServiceImpl implements AmpService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<AmpResponse> getAllAmpsAdmin() {
         return ampRepository.findAll().stream()
                 .map(AmpResponse::fromEntity)

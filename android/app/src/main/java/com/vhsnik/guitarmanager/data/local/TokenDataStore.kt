@@ -40,6 +40,13 @@ class TokenDataStore @Inject constructor(
         }
     }
 
+    suspend fun saveAccessToken(accessToken: String) {
+        cachedAccessToken = accessToken
+        context.dataStore.edit { preferences ->
+            preferences[ACCESS_TOKEN] = accessToken
+        }
+    }
+
     suspend fun getAccessToken(): String? {
         return accessTokenFlow.firstOrNull()
     }

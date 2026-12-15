@@ -10,6 +10,7 @@ import com.vhsnik.guitarmanager.data.network.apiService.CloudinaryApiService
 import com.vhsnik.guitarmanager.data.network.apiService.GuitarApiService
 import com.vhsnik.guitarmanager.data.network.apiService.PedalApiService
 import com.vhsnik.guitarmanager.data.network.apiService.SetupApiService
+import com.vhsnik.guitarmanager.data.network.apiService.UserApiService
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -112,5 +113,11 @@ object NetworkModule {
     @Singleton
     fun provideSetupApiService(retrofit: Retrofit): SetupApiService {
         return retrofit.create(SetupApiService::class.java)
+    }
+
+    @Provides
+    @Singleton
+    fun provideUserApiService(retrofit: Retrofit): UserApiService {
+        return retrofit.create(UserApiService::class.java)
     }
 }

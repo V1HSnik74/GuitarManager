@@ -3,6 +3,7 @@ package ru.ksenia.NauJava.config;
 import jakarta.servlet.http.HttpServletResponse;
 
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -51,7 +52,9 @@ public class SpringSecurityConfig {
                                 resolver.resolveException(request, response, null, accessDeniedException))))
                 .authorizeHttpRequests((requests) -> requests
                         .requestMatchers("/", "/index.html", "/assets/**", "/favicon.svg").permitAll()
-                        .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**", "/api/*/admin/**", "/api/*/admin", "/api/admin/**").hasRole("ADMIN")
+                        .requestMatchers("/swagger-ui/**", "/swagger-ui.html",
+                                "/v3/api-docs/**", "/api/*/admin/**", "/api/*/admin",
+                                "/api/admin/**", "/actuator/**").hasRole("ADMIN")
                         .requestMatchers("/api/auth/**").permitAll()
                         .anyRequest().authenticated())
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
@@ -59,13 +62,19 @@ public class SpringSecurityConfig {
     }
 
     @Bean
-    public CommandLineRunner createAdmin(UserRepository userRepository, PasswordEncoder passwordEncoder) {
+    public CommandLineRunner createAdmin(
+            UserRepository userRepository,
+            PasswordEncoder passwordEncoder,
+            @Value("${app.admin.username:admin}") String username,
+            @Value("${app.admin.email:admin@test.com}") String email,
+            @Value("${app.admin.password:}") String password) {
         return args -> {
-            if (!userRepository.existsByUsername("admin")) {
+            if (password == null || password.isBlank()) return;
+            if (!userRepository.existsByUsername(username)) {
                 User admin = new User();
-                admin.setEmail("admin@test.com");
-                admin.setUsername("admin");
-                admin.setPassword(passwordEncoder.encode("12345"));
+                admin.setEmail(email);
+                admin.setUsername(username);
+                admin.setPassword(passwordEncoder.encode(password));
                 admin.setRole(Role.ADMIN);
                 userRepository.save(admin);
             }
