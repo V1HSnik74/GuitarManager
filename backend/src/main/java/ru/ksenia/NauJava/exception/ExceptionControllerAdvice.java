@@ -69,6 +69,12 @@ public class ExceptionControllerAdvice {
         return new ErrorResponse(502, "Ошибка Cloudinary: " + e.getMessage());
     }
 
+    @ExceptionHandler(AiGenerationException.class)
+    @ResponseStatus(HttpStatus.BAD_GATEWAY)
+    public ErrorResponse handleAiGeneration(AiGenerationException e) {
+        return new ErrorResponse(502, "Ошибка генерации: " + e.getMessage());
+    }
+
     @ExceptionHandler(Exception.class)
     @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
     public ErrorResponse handleAll(Exception e) {
