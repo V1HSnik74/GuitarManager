@@ -7,11 +7,12 @@ import ru.ksenia.NauJava.dto.PedalRequest;
 import ru.ksenia.NauJava.dto.PedalResponse;
 import ru.ksenia.NauJava.entity.Pedal;
 import ru.ksenia.NauJava.entity.User;
+import ru.ksenia.NauJava.event.ImageCleanupPublisher;
+import ru.ksenia.NauJava.exception.ConflictException;
 import ru.ksenia.NauJava.exception.ResourceNotFoundException;
 import ru.ksenia.NauJava.repository.PedalRepository;
 import ru.ksenia.NauJava.repository.PedalSlotRepository;
 import ru.ksenia.NauJava.repository.UserRepository;
-import ru.ksenia.NauJava.service.interfaces.CloudinaryService;
 import ru.ksenia.NauJava.service.interfaces.PedalService;
 
 import java.util.List;
@@ -21,14 +22,14 @@ public class PedalServiceImpl implements PedalService {
     private final PedalRepository pedalRepository;
     private final UserRepository userRepository;
     private final PedalSlotRepository pedalSlotRepository;
-    private final CloudinaryService cloudinaryService;
+    private final ImageCleanupPublisher imageCleanupPublisher;
 
     @Autowired
-    public PedalServiceImpl(PedalRepository pedalRepository, UserRepository userRepository, PedalSlotRepository pedalSlotRepository, CloudinaryService cloudinaryService) {
+    public PedalServiceImpl(PedalRepository pedalRepository, UserRepository userRepository, PedalSlotRepository pedalSlotRepository, ImageCleanupPublisher imageCleanupPublisher) {
         this.pedalRepository = pedalRepository;
         this.userRepository = userRepository;
         this.pedalSlotRepository = pedalSlotRepository;
-        this.cloudinaryService = cloudinaryService;
+        this.imageCleanupPublisher = imageCleanupPublisher;
     }
 
     @Override
@@ -49,7 +50,7 @@ public class PedalServiceImpl implements PedalService {
         applyFields(pedal, newData);
         String newImage = pedal.getImageUrl();
         PedalResponse pedalUpd = PedalResponse.fromEntity(pedalRepository.save(pedal));
-        cloudinaryService.replaceImage(oldImage, newImage);
+        imageCleanupPublisher.replaceAfterCommit(oldImage, newImage);
         return pedalUpd;
     }
 
@@ -60,7 +61,7 @@ public class PedalServiceImpl implements PedalService {
         throwIfUsed(id);
         String image = pedal.getImageUrl();
         pedalRepository.delete(pedal);
-        cloudinaryService.deleteImageByUrl(image);
+        imageCleanupPublisher.deleteAfterCommit(image);
     }
 
     @Override
@@ -92,7 +93,7 @@ public class PedalServiceImpl implements PedalService {
         throwIfUsed(id);
         String image = pedal.getImageUrl();
         pedalRepository.delete(pedal);
-        cloudinaryService.deleteImageByUrl(image);
+        imageCleanupPublisher.deleteAfterCommit(image);
     }
 
     private Pedal getPedal(Long id, Long userId) {
@@ -101,7 +102,7 @@ public class PedalServiceImpl implements PedalService {
 
     private void throwIfUsed(Long id) {
         if (pedalSlotRepository.existsByPedalId(id)) {
-            throw new IllegalStateException("Нельзя удалить педаль, так как она используется в пресетах");
+            throw new ConflictException("Нельзя удалить педаль, так как она используется в пресетах");
         }
     }
 

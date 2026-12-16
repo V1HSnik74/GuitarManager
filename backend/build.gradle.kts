@@ -31,8 +31,6 @@ dependencies {
 	implementation("io.jsonwebtoken:jjwt-api:0.12.6")
 	implementation("com.cloudinary:cloudinary-http44:1.39.0")
 	implementation("com.google.genai:google-genai:2.10.0")
-	testImplementation("org.mockito:mockito-core:5.3.1")
-	testImplementation("org.junit.jupiter:junit-jupiter:5.9.0")
 	testImplementation("io.rest-assured:rest-assured:5.5.1")
 	testImplementation("io.rest-assured:spring-mock-mvc:5.4.0")
 	runtimeOnly("org.postgresql:postgresql")

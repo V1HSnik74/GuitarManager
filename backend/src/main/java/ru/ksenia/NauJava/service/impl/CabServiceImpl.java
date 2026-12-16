@@ -7,12 +7,13 @@ import ru.ksenia.NauJava.dto.CabRequest;
 import ru.ksenia.NauJava.dto.CabResponse;
 import ru.ksenia.NauJava.entity.Cab;
 import ru.ksenia.NauJava.entity.User;
+import ru.ksenia.NauJava.event.ImageCleanupPublisher;
+import ru.ksenia.NauJava.exception.ConflictException;
 import ru.ksenia.NauJava.exception.ResourceNotFoundException;
 import ru.ksenia.NauJava.repository.CabRepository;
 import ru.ksenia.NauJava.repository.SetupRepository;
 import ru.ksenia.NauJava.repository.UserRepository;
 import ru.ksenia.NauJava.service.interfaces.CabService;
-import ru.ksenia.NauJava.service.interfaces.CloudinaryService;
 
 import java.util.List;
 
@@ -21,14 +22,14 @@ public class CabServiceImpl implements CabService {
     private final UserRepository userRepository;
     private final CabRepository cabRepository;
     private final SetupRepository setupRepository;
-    private final CloudinaryService cloudinaryService;
+    private final ImageCleanupPublisher imageCleanupPublisher;
 
     @Autowired
-    public CabServiceImpl(UserRepository userRepository, CabRepository cabRepository, SetupRepository setupRepository, CloudinaryService cloudinaryService) {
+    public CabServiceImpl(UserRepository userRepository, CabRepository cabRepository, SetupRepository setupRepository, ImageCleanupPublisher imageCleanupPublisher) {
         this.userRepository = userRepository;
         this.cabRepository = cabRepository;
         this.setupRepository = setupRepository;
-        this.cloudinaryService = cloudinaryService;
+        this.imageCleanupPublisher = imageCleanupPublisher;
     }
 
     @Override
@@ -49,7 +50,7 @@ public class CabServiceImpl implements CabService {
         applyFields(cab, newData);
         String newImage = cab.getImageUrl();
         CabResponse updCab = CabResponse.fromEntity(cabRepository.save(cab));
-        cloudinaryService.replaceImage(oldImage, newImage);
+        imageCleanupPublisher.replaceAfterCommit(oldImage, newImage);
         return updCab;
     }
 
@@ -60,7 +61,7 @@ public class CabServiceImpl implements CabService {
         throwIfUsed(id);
         String image = cab.getImageUrl();
         cabRepository.delete(cab);
-        cloudinaryService.deleteImageByUrl(image);
+        imageCleanupPublisher.deleteAfterCommit(image);
     }
 
     @Override
@@ -92,7 +93,7 @@ public class CabServiceImpl implements CabService {
         throwIfUsed(id);
         String image = cab.getImageUrl();
         cabRepository.delete(cab);
-        cloudinaryService.deleteImageByUrl(image);
+        imageCleanupPublisher.deleteAfterCommit(image);
     }
 
     private Cab getCab(Long id, Long userId) {
@@ -101,7 +102,7 @@ public class CabServiceImpl implements CabService {
 
     private void throwIfUsed(Long id) {
         if (setupRepository.existsByCabId(id)) {
-            throw new IllegalStateException("Нельзя удалить кабинет, так как он привязан к пресетам");
+            throw new ConflictException("Нельзя удалить кабинет, так как он привязан к пресетам");
         }
     }
 

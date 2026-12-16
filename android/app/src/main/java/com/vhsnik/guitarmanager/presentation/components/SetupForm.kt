@@ -37,6 +37,7 @@ import com.vhsnik.guitarmanager.data.network.model.GuitarResponseDto
 import com.vhsnik.guitarmanager.data.network.model.PedalResponseDto
 import com.vhsnik.guitarmanager.data.network.model.PedalSlotRequestDto
 import com.vhsnik.guitarmanager.data.network.model.SetupRequestDto
+import com.vhsnik.guitarmanager.presentation.components.sheets.AiGenerateSheet
 import com.vhsnik.guitarmanager.presentation.components.sheets.SelectEquipmentSheet
 import com.vhsnik.guitarmanager.presentation.viewModel.SetupFormViewModel
 import java.util.Locale
@@ -51,6 +52,7 @@ sealed interface SelectedEquipment {
 
 @Composable
 fun SetupFormScreen(
+    openAiOnStart: Boolean = false,
     setupFormViewModel: SetupFormViewModel = hiltViewModel()
 ) {
     var uri by rememberSaveable { mutableStateOf<Uri?>(null) }
@@ -58,6 +60,7 @@ fun SetupFormScreen(
         ActivityResultContracts.PickVisualMedia()
     ) { it?.let { uri = it } }
     var isSelectEquipmentOpened by remember { mutableStateOf(false) }
+    var isAiSheetOpened by rememberSaveable { mutableStateOf(openAiOnStart) }
     val uiState by setupFormViewModel.uiState.collectAsStateWithLifecycle()
     val searchQuery by setupFormViewModel.searchQuery.collectAsStateWithLifecycle()
     val searchState by setupFormViewModel.searchResults.collectAsStateWithLifecycle()
@@ -66,6 +69,13 @@ fun SetupFormScreen(
     var notes by rememberSaveable(setup?.id) { mutableStateOf(setup?.description ?: "") }
     val ampConfig = uiState.ampConfig
     val selectedEquipment = uiState.selectedEquipment
+    LaunchedEffect(Unit) {
+        setupFormViewModel.generatedEvents.collect {
+            name = it.name
+            notes = it.description.orEmpty()
+            isAiSheetOpened = false
+        }
+    }
     if (uiState.isLoading) {
         Box(
             Modifier.fillMaxSize(),
@@ -350,6 +360,12 @@ fun SetupFormScreen(
             setupFormViewModel.onSearchQueryChange("")
             isSelectEquipmentOpened = false
         }
+    }
+    if (isAiSheetOpened && !uiState.isLoading) {
+        AiGenerateSheet(
+            uiState.isGenerating,
+            { isAiSheetOpened = false },
+            { setupFormViewModel.generateSetup(it) })
     }
 }
 

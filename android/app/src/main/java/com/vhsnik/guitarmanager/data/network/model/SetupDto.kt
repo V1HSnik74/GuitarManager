@@ -26,3 +26,8 @@ data class SetupResponseDto(
     val pedalboard: List<PedalSlotResponseDto>? = null,
     val imageUrl: String? = null
 )
+
+@JsonClass(generateAdapter = true)
+data class GenerateSetupRequestDto(
+    val prompt: String
+)

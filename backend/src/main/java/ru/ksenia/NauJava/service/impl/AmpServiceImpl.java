@@ -7,12 +7,13 @@ import ru.ksenia.NauJava.dto.AmpRequest;
 import ru.ksenia.NauJava.dto.AmpResponse;
 import ru.ksenia.NauJava.entity.Amp;
 import ru.ksenia.NauJava.entity.User;
+import ru.ksenia.NauJava.event.ImageCleanupPublisher;
+import ru.ksenia.NauJava.exception.ConflictException;
 import ru.ksenia.NauJava.exception.ResourceNotFoundException;
 import ru.ksenia.NauJava.repository.AmpRepository;
 import ru.ksenia.NauJava.repository.SetupRepository;
 import ru.ksenia.NauJava.repository.UserRepository;
 import ru.ksenia.NauJava.service.interfaces.AmpService;
-import ru.ksenia.NauJava.service.interfaces.CloudinaryService;
 
 import java.util.List;
 
@@ -21,14 +22,14 @@ public class AmpServiceImpl implements AmpService {
     private final AmpRepository ampRepository;
     private final SetupRepository setupRepository;
     private final UserRepository userRepository;
-    private final CloudinaryService cloudinaryService;
+    private final ImageCleanupPublisher imageCleanupPublisher;
 
     @Autowired
-    public AmpServiceImpl(AmpRepository ampRepository, SetupRepository setupRepository, UserRepository userRepository, CloudinaryService cloudinaryService) {
+    public AmpServiceImpl(AmpRepository ampRepository, SetupRepository setupRepository, UserRepository userRepository, ImageCleanupPublisher imageCleanupPublisher) {
         this.ampRepository = ampRepository;
         this.setupRepository = setupRepository;
         this.userRepository = userRepository;
-        this.cloudinaryService = cloudinaryService;
+        this.imageCleanupPublisher = imageCleanupPublisher;
     }
 
     @Override
@@ -49,7 +50,7 @@ public class AmpServiceImpl implements AmpService {
         applyFields(amp, newData);
         String newImage = amp.getImageUrl();
         AmpResponse updAmp = AmpResponse.fromEntity(ampRepository.save(amp));
-        cloudinaryService.replaceImage(oldImage, newImage);
+        imageCleanupPublisher.replaceAfterCommit(oldImage, newImage);
         return updAmp;
     }
 
@@ -60,7 +61,7 @@ public class AmpServiceImpl implements AmpService {
         throwIfExists(id);
         String image = amp.getImageUrl();
         ampRepository.delete(amp);
-        cloudinaryService.deleteImageByUrl(image);
+        imageCleanupPublisher.deleteAfterCommit(image);
     }
 
     @Override
@@ -92,7 +93,7 @@ public class AmpServiceImpl implements AmpService {
         throwIfExists(id);
         String image = amp.getImageUrl();
         ampRepository.delete(amp);
-        cloudinaryService.deleteImageByUrl(image);
+        imageCleanupPublisher.deleteAfterCommit(image);
     }
 
     private Amp getAmp(Long id, Long userId) {
@@ -101,7 +102,7 @@ public class AmpServiceImpl implements AmpService {
 
     private void throwIfExists(Long id) {
         if (setupRepository.existsByAmpId(id)) {
-            throw new IllegalStateException("Нельзя удалить усилитель, так как он используется в пресетах");
+            throw new ConflictException("Нельзя удалить усилитель, так как он используется в пресетах");
         }
     }
 

@@ -90,7 +90,7 @@ public class AdminCatalogServiceImpl implements AdminCatalogService {
                     user.getUsername()
             ));
         });
-        setupRepository.findAll().forEach(setup -> {
+        setupRepository.findAllForAdminCatalog().forEach(setup -> {
             User user = setup.getUser();
             result.add(new AdminCatalogItemResponse(
                     setup.getId(),

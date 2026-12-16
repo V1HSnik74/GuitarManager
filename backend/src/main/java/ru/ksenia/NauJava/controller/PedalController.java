@@ -21,6 +21,7 @@ public class PedalController {
     }
 
     @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
     public PedalResponse addPedal(@Valid @RequestBody PedalRequest pedal, @AuthenticationPrincipal CustomUserDetails currUser) {
         return pedalService.addPedal(pedal, currUser.getId());
     }

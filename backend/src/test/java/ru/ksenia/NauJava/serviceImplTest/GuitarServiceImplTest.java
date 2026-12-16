@@ -11,12 +11,13 @@ import ru.ksenia.NauJava.dto.GuitarResponse;
 import ru.ksenia.NauJava.entity.Guitar;
 import ru.ksenia.NauJava.entity.User;
 import ru.ksenia.NauJava.enums.Role;
+import ru.ksenia.NauJava.event.ImageCleanupPublisher;
+import ru.ksenia.NauJava.exception.ConflictException;
 import ru.ksenia.NauJava.exception.ResourceNotFoundException;
 import ru.ksenia.NauJava.repository.GuitarRepository;
 import ru.ksenia.NauJava.repository.SetupRepository;
 import ru.ksenia.NauJava.repository.UserRepository;
 import ru.ksenia.NauJava.service.impl.GuitarServiceImpl;
-import ru.ksenia.NauJava.service.interfaces.CloudinaryService;
 
 import java.util.List;
 import java.util.Optional;
@@ -35,7 +36,7 @@ public class GuitarServiceImplTest {
     @Mock
     private UserRepository userRepository;
     @Mock
-    private CloudinaryService cloudinaryService;
+    private ImageCleanupPublisher imageCleanupPublisher;
     @InjectMocks
     private GuitarServiceImpl guitarService;
     private User user;
@@ -83,7 +84,7 @@ public class GuitarServiceImplTest {
         when(guitarRepository.findByIdAndUserId(10L, 1L)).thenReturn(Optional.of(guitar));
         when(guitarRepository.save(any(Guitar.class))).thenAnswer(inv -> inv.getArgument(0));
         assertEquals(expected, guitarService.updateGuitar(newData, 10L, 1L));
-        verify(cloudinaryService).replaceImage(oldImage, newData.imageUrl());
+        verify(imageCleanupPublisher).replaceAfterCommit(oldImage, newData.imageUrl());
     }
 
     @Test
@@ -99,14 +100,14 @@ public class GuitarServiceImplTest {
         when(setupRepository.existsByGuitarId(10L)).thenReturn(false);
         guitarService.deleteGuitar(10L, 1L);
         verify(guitarRepository).delete(guitar);
-        verify(cloudinaryService).deleteImageByUrl(guitar.getImageUrl());
+        verify(imageCleanupPublisher).deleteAfterCommit(guitar.getImageUrl());
     }
 
     @Test
     void testDeleteGuitarUsedInSetup() {
         when(guitarRepository.findByIdAndUserId(10L, 1L)).thenReturn(Optional.of(guitar));
         when(setupRepository.existsByGuitarId(10L)).thenReturn(true);
-        assertThrows(IllegalStateException.class, () -> guitarService.deleteGuitar(10L, 1L));
+        assertThrows(ConflictException.class, () -> guitarService.deleteGuitar(10L, 1L));
         verify(guitarRepository, never()).delete(any());
     }
 
@@ -123,14 +124,14 @@ public class GuitarServiceImplTest {
         when(setupRepository.existsByGuitarId(10L)).thenReturn(false);
         guitarService.deleteGuitarAdmin(guitar.getId());
         verify(guitarRepository).delete(guitar);
-        verify(cloudinaryService).deleteImageByUrl(guitar.getImageUrl());
+        verify(imageCleanupPublisher).deleteAfterCommit(guitar.getImageUrl());
     }
 
     @Test
     void testDeleteGuitarAdminUsedInSetup() {
         when(guitarRepository.findById(10L)).thenReturn(Optional.of(guitar));
         when(setupRepository.existsByGuitarId(10L)).thenReturn(true);
-        assertThrows(IllegalStateException.class, () -> guitarService.deleteGuitarAdmin(10L));
+        assertThrows(ConflictException.class, () -> guitarService.deleteGuitarAdmin(10L));
         verify(guitarRepository, never()).delete(any());
     }
 

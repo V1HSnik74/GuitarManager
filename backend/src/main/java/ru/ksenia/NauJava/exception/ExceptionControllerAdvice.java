@@ -22,12 +22,6 @@ public class ExceptionControllerAdvice {
         return new ErrorResponse(404, e.getMessage());
     }
 
-    @ExceptionHandler({IllegalStateException.class, IllegalArgumentException.class})
-    @ResponseStatus(HttpStatus.BAD_REQUEST)
-    public ErrorResponse handleBadRequest(RuntimeException e) {
-        return new ErrorResponse(400, e.getMessage());
-    }
-
     @ExceptionHandler(MethodArgumentNotValidException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public ErrorResponse handleValidation(MethodArgumentNotValidException e) {
@@ -36,6 +30,12 @@ public class ExceptionControllerAdvice {
                 .map(er -> er.getField() + ": " + er.getDefaultMessage())
                 .orElse("Некорректные данные запроса");
         return new ErrorResponse(400, message);
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public ErrorResponse handleBadRequest(IllegalArgumentException e) {
+        return new ErrorResponse(400, e.getMessage());
     }
 
     @ExceptionHandler(AuthenticationException.class)
@@ -61,6 +61,12 @@ public class ExceptionControllerAdvice {
     @ResponseStatus(HttpStatus.CONFLICT)
     public ErrorResponse handleDataIntegrityViolationException(DataIntegrityViolationException e) {
         return new ErrorResponse(409, "Конфликт данных");
+    }
+
+    @ExceptionHandler(ConflictException.class)
+    @ResponseStatus(HttpStatus.CONFLICT)
+    public ErrorResponse handleConflictException(ConflictException e) {
+        return new ErrorResponse(409, e.getMessage());
     }
 
     @ExceptionHandler(FileStorageException.class)

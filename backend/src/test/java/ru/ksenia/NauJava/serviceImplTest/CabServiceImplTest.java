@@ -11,12 +11,13 @@ import ru.ksenia.NauJava.dto.CabResponse;
 import ru.ksenia.NauJava.entity.Cab;
 import ru.ksenia.NauJava.entity.User;
 import ru.ksenia.NauJava.enums.Role;
+import ru.ksenia.NauJava.event.ImageCleanupPublisher;
+import ru.ksenia.NauJava.exception.ConflictException;
 import ru.ksenia.NauJava.exception.ResourceNotFoundException;
 import ru.ksenia.NauJava.repository.CabRepository;
 import ru.ksenia.NauJava.repository.SetupRepository;
 import ru.ksenia.NauJava.repository.UserRepository;
 import ru.ksenia.NauJava.service.impl.CabServiceImpl;
-import ru.ksenia.NauJava.service.interfaces.CloudinaryService;
 
 import java.util.List;
 import java.util.Optional;
@@ -35,7 +36,7 @@ public class CabServiceImplTest {
     @Mock
     private UserRepository userRepository;
     @Mock
-    private CloudinaryService cloudinaryService;
+    private ImageCleanupPublisher imageCleanupPublisher;
     @InjectMocks
     private CabServiceImpl cabService;
     private User user;
@@ -83,7 +84,7 @@ public class CabServiceImplTest {
         when(cabRepository.findByIdAndUserId(10L, 1L)).thenReturn(Optional.of(cab));
         when(cabRepository.save(any(Cab.class))).thenAnswer(inv -> inv.getArgument(0));
         assertEquals(expected, cabService.updateCab(newData, 10L, 1L));
-        verify(cloudinaryService).replaceImage(oldImage, newImage);
+        verify(imageCleanupPublisher).replaceAfterCommit(oldImage, newImage);
     }
 
     @Test
@@ -99,14 +100,14 @@ public class CabServiceImplTest {
         when(setupRepository.existsByCabId(10L)).thenReturn(false);
         cabService.deleteCab(10L, 1L);
         verify(cabRepository).delete(cab);
-        verify(cloudinaryService).deleteImageByUrl(cab.getImageUrl());
+        verify(imageCleanupPublisher).deleteAfterCommit(cab.getImageUrl());
     }
 
     @Test
     void testDeleteCabUsedInSetup() {
         when(cabRepository.findByIdAndUserId(10L, 1L)).thenReturn(Optional.of(cab));
         when(setupRepository.existsByCabId(10L)).thenReturn(true);
-        assertThrows(IllegalStateException.class, () -> cabService.deleteCab(10L, 1L));
+        assertThrows(ConflictException.class, () -> cabService.deleteCab(10L, 1L));
         verify(cabRepository, never()).delete(any());
     }
 
@@ -123,14 +124,14 @@ public class CabServiceImplTest {
         when(setupRepository.existsByCabId(10L)).thenReturn(false);
         cabService.deleteCabAdmin(cab.getId());
         verify(cabRepository).delete(cab);
-        verify(cloudinaryService).deleteImageByUrl(cab.getImageUrl());
+        verify(imageCleanupPublisher).deleteAfterCommit(cab.getImageUrl());
     }
 
     @Test
     void testDeleteCabAdminUsedInSetup() {
         when(cabRepository.findById(10L)).thenReturn(Optional.of(cab));
         when(setupRepository.existsByCabId(10L)).thenReturn(true);
-        assertThrows(IllegalStateException.class, () -> cabService.deleteCabAdmin(10L));
+        assertThrows(ConflictException.class, () -> cabService.deleteCabAdmin(10L));
         verify(cabRepository, never()).delete(any());
     }
 

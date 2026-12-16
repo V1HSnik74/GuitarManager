@@ -23,6 +23,7 @@ public class SetupController {
     }
 
     @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
     public SetupResponse addSetup(@Valid @RequestBody SetupRequest setup, @AuthenticationPrincipal CustomUserDetails currUser) {
         return setupService.addSetup(setup, currUser.getId());
     }

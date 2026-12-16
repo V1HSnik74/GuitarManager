@@ -19,6 +19,7 @@ import ru.ksenia.NauJava.dto.AmpResponse;
 import ru.ksenia.NauJava.entity.User;
 import ru.ksenia.NauJava.enums.AmpTypes;
 import ru.ksenia.NauJava.enums.Role;
+import ru.ksenia.NauJava.exception.ConflictException;
 import ru.ksenia.NauJava.exception.ExceptionControllerAdvice;
 import ru.ksenia.NauJava.exception.ResourceNotFoundException;
 import ru.ksenia.NauJava.security.CustomUserDetails;
@@ -63,11 +64,11 @@ public class AmpControllerTest {
     }
 
     @Test
-    void addAmp200ReturnsAmpResponse() {
+    void addAmp201ReturnsAmpResponse() {
         when(ampService.addAmp(ampRequest, 1L)).thenReturn(ampResponse);
         RestAssuredMockMvc.given().contentType(ContentType.JSON).body(ampRequest)
                 .when().post("/api/amps").then()
-                .statusCode(200).contentType(ContentType.JSON)
+                .statusCode(201).contentType(ContentType.JSON)
                 .body("id", equalTo(10))
                 .body("brand", equalTo("Peavey"))
                 .body("model", equalTo("Vypyr 30"))
@@ -189,13 +190,13 @@ public class AmpControllerTest {
     }
 
     @Test
-    void deleteAmp400UsedInSetups() {
-        doThrow(new IllegalStateException(usedInSetupsError))
+    void deleteAmp409UsedInSetups() {
+        doThrow(new ConflictException(usedInSetupsError))
                 .when(ampService).deleteAmp(10L, 1L);
         RestAssuredMockMvc.given().when()
                 .delete("/api/amps/{id}", "10")
-                .then().statusCode(400)
-                .body("status", equalTo(400))
+                .then().statusCode(409)
+                .body("status", equalTo(409))
                 .body("message", equalTo(usedInSetupsError));
     }
 
@@ -294,13 +295,13 @@ public class AmpControllerTest {
     }
 
     @Test
-    void deleteAmpAdmin400UsedInSetups() {
-        doThrow(new IllegalStateException(usedInSetupsError))
+    void deleteAmpAdmin409UsedInSetups() {
+        doThrow(new ConflictException(usedInSetupsError))
                 .when(ampService).deleteAmpAdmin(10L);
         RestAssuredMockMvc.given().when()
                 .delete("/api/amps/admin/{id}", "10")
-                .then().statusCode(400)
-                .body("status", equalTo(400))
+                .then().statusCode(409)
+                .body("status", equalTo(409))
                 .body("message", equalTo(usedInSetupsError));
     }
 }

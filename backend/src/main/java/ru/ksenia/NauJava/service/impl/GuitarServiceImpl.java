@@ -7,11 +7,12 @@ import ru.ksenia.NauJava.dto.GuitarRequest;
 import ru.ksenia.NauJava.dto.GuitarResponse;
 import ru.ksenia.NauJava.entity.Guitar;
 import ru.ksenia.NauJava.entity.User;
+import ru.ksenia.NauJava.event.ImageCleanupPublisher;
+import ru.ksenia.NauJava.exception.ConflictException;
 import ru.ksenia.NauJava.exception.ResourceNotFoundException;
 import ru.ksenia.NauJava.repository.GuitarRepository;
 import ru.ksenia.NauJava.repository.SetupRepository;
 import ru.ksenia.NauJava.repository.UserRepository;
-import ru.ksenia.NauJava.service.interfaces.CloudinaryService;
 import ru.ksenia.NauJava.service.interfaces.GuitarService;
 
 import java.util.List;
@@ -21,14 +22,14 @@ public class GuitarServiceImpl implements GuitarService {
     private final GuitarRepository guitarRepository;
     private final UserRepository userRepository;
     private final SetupRepository setupRepository;
-    private final CloudinaryService cloudinaryService;
+    private final ImageCleanupPublisher imageCleanupPublisher;
 
     @Autowired
-    public GuitarServiceImpl(GuitarRepository guitarRepository, UserRepository userRepository, SetupRepository setupRepository, CloudinaryService cloudinaryService) {
+    public GuitarServiceImpl(GuitarRepository guitarRepository, UserRepository userRepository, SetupRepository setupRepository, ImageCleanupPublisher imageCleanupPublisher) {
         this.guitarRepository = guitarRepository;
         this.userRepository = userRepository;
         this.setupRepository = setupRepository;
-        this.cloudinaryService = cloudinaryService;
+        this.imageCleanupPublisher = imageCleanupPublisher;
     }
 
     @Override
@@ -49,7 +50,7 @@ public class GuitarServiceImpl implements GuitarService {
         applyFields(guitar, newData);
         String newImage = guitar.getImageUrl();
         GuitarResponse guitarUpd = GuitarResponse.fromEntity(guitarRepository.save(guitar));
-        cloudinaryService.replaceImage(oldImage, newImage);
+        imageCleanupPublisher.replaceAfterCommit(oldImage, newImage);
         return guitarUpd;
     }
 
@@ -60,7 +61,7 @@ public class GuitarServiceImpl implements GuitarService {
         throwIfUsed(id);
         String image = guitar.getImageUrl();
         guitarRepository.delete(guitar);
-        cloudinaryService.deleteImageByUrl(image);
+        imageCleanupPublisher.deleteAfterCommit(image);
     }
 
     @Override
@@ -92,7 +93,7 @@ public class GuitarServiceImpl implements GuitarService {
         throwIfUsed(guitarId);
         String image = guitar.getImageUrl();
         guitarRepository.delete(guitar);
-        cloudinaryService.deleteImageByUrl(image);
+        imageCleanupPublisher.deleteAfterCommit(image);
     }
 
     private Guitar getGuitar(Long id, Long userId) {
@@ -101,7 +102,7 @@ public class GuitarServiceImpl implements GuitarService {
 
     private void throwIfUsed(Long guitarId) {
         if (setupRepository.existsByGuitarId(guitarId)) {
-            throw new IllegalStateException("Нельзя удалить гитару, так как она используется в пресетах");
+            throw new ConflictException("Нельзя удалить гитару, так как она используется в пресетах");
         }
     }
 

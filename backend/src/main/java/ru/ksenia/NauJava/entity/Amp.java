@@ -13,7 +13,7 @@ import java.util.List;
 @Setter
 @NoArgsConstructor
 @Entity
-@Table(name = "amps")
+@Table(name = "amps", indexes = @Index(name = "idx_amps_user_id", columnList = "user_id"))
 public class Amp {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

@@ -16,6 +16,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.vhsnik.guitarmanager.presentation.components.AppSnackbarHost
+import com.vhsnik.guitarmanager.presentation.components.LocalSnackbarHostState
 import com.vhsnik.guitarmanager.presentation.components.TextFieldAuthorization
 import com.vhsnik.guitarmanager.presentation.components.TopBarButton
 import kotlinx.coroutines.launch
@@ -54,6 +56,7 @@ fun ProfileSheet(
     var email by rememberSaveable { mutableStateOf(currentEmail) }
     var currentPassword by rememberSaveable { mutableStateOf("") }
     var newPassword by rememberSaveable { mutableStateOf("") }
+    val snackbarHostState = LocalSnackbarHostState.current
     ModalBottomSheet(
         { if (!currentIsSaving) onDismiss() },
         sheetState = sheetState,
@@ -61,131 +64,142 @@ fun ProfileSheet(
         contentColor = MaterialTheme.colorScheme.onSurface,
         shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
     ) {
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp)
-                .padding(bottom = 32.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp)
-        ) {
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically
+        Box(Modifier.fillMaxWidth()) {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp)
+                    .padding(bottom = 32.dp),
+                verticalArrangement = Arrangement.spacedBy(20.dp)
             ) {
-                Column(
-                    Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        sheetType.title,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        style = MaterialTheme.typography.headlineSmall
-                    )
-                    Text(
-                        sheetType.subtitle,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.bodyMedium
-                    )
+                    Column(
+                        Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text(
+                            sheetType.title,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            style = MaterialTheme.typography.headlineSmall
+                        )
+                        Text(
+                            sheetType.subtitle,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
+                    TopBarButton(closeAnimation, Icons.Outlined.Close, "Закрыть")
                 }
-                TopBarButton(closeAnimation, Icons.Outlined.Close, "Закрыть")
-            }
-            when (sheetType) {
-                ProfileSheetType.USERNAME -> {
-                    TextFieldAuthorization(
-                        "Крутой никнейм",
-                        Icons.Outlined.Person,
-                        username
-                    ) { username = it }
-                }
-
-                ProfileSheetType.EMAIL -> {
-                    TextFieldAuthorization(
-                        "mail@example.com",
-                        Icons.Outlined.Email,
-                        email,
-                        false,
-                        KeyboardType.Email
-                    ) { email = it }
-                }
-
-                ProfileSheetType.PASSWORD -> {
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                when (sheetType) {
+                    ProfileSheetType.USERNAME -> {
                         TextFieldAuthorization(
-                            "Введите текущий пароль",
-                            Icons.Outlined.Lock,
-                            currentPassword,
-                            true,
-                            KeyboardType.Password
-                        ) { currentPassword = it }
+                            "Крутой никнейм",
+                            Icons.Outlined.Person,
+                            username
+                        ) { username = it }
+                    }
+
+                    ProfileSheetType.EMAIL -> {
                         TextFieldAuthorization(
-                            "Введите новый пароль",
-                            Icons.Outlined.Lock,
-                            newPassword,
-                            true,
-                            KeyboardType.Password
-                        ) { newPassword = it }
+                            "mail@example.com",
+                            Icons.Outlined.Email,
+                            email,
+                            false,
+                            KeyboardType.Email
+                        ) { email = it }
+                    }
+
+                    ProfileSheetType.PASSWORD -> {
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            TextFieldAuthorization(
+                                "Введите текущий пароль",
+                                Icons.Outlined.Lock,
+                                currentPassword,
+                                true,
+                                KeyboardType.Password
+                            ) { currentPassword = it }
+                            TextFieldAuthorization(
+                                "Введите новый пароль",
+                                Icons.Outlined.Lock,
+                                newPassword,
+                                true,
+                                KeyboardType.Password
+                            ) { newPassword = it }
+                        }
+                    }
+                }
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedButton(
+                        onClick = closeAnimation,
+                        shape = CircleShape,
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            contentColor = MaterialTheme.colorScheme.onSurface
+                        ),
+                        border = BorderStroke(
+                            1.dp,
+                            MaterialTheme.colorScheme.outlineVariant.copy(0.5f)
+                        ),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp),
+                        enabled = !currentIsSaving
+                    ) {
+                        Text("Отмена", style = MaterialTheme.typography.labelMedium)
+                    }
+                    Button(
+                        onClick = {
+                            when (sheetType) {
+                                ProfileSheetType.USERNAME -> {
+                                    val trimmed = username.trim()
+                                    if (trimmed.isNotEmpty()) onSaveUsername(trimmed)
+                                }
+
+                                ProfileSheetType.EMAIL -> {
+                                    val trimmed = email.trim()
+                                    if (trimmed.isNotEmpty()) onSaveEmail(trimmed)
+                                }
+
+                                ProfileSheetType.PASSWORD -> {
+                                    if (currentPassword.isNotEmpty() && newPassword.isNotEmpty()) {
+                                        onSavePassword(currentPassword, newPassword)
+                                    }
+                                }
+                            }
+                        },
+                        shape = CircleShape,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.primaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                        ),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp),
+                        enabled = !currentIsSaving
+                    ) {
+                        Text(
+                            text = if (sheetType == ProfileSheetType.PASSWORD) "Обновить" else "Сохранить",
+                            style = MaterialTheme.typography.labelMedium
+                        )
                     }
                 }
             }
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                OutlinedButton(
-                    onClick = closeAnimation,
-                    shape = CircleShape,
-                    colors = ButtonDefaults.outlinedButtonColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        contentColor = MaterialTheme.colorScheme.onSurface
-                    ),
-                    border = BorderStroke(
-                        1.dp,
-                        MaterialTheme.colorScheme.outlineVariant.copy(0.5f)
-                    ),
+            if (snackbarHostState != null) {
+                AppSnackbarHost(
+                    hostState = snackbarHostState,
                     modifier = Modifier
-                        .weight(1f)
-                        .height(48.dp),
-                    enabled = !currentIsSaving
-                ) {
-                    Text("Отмена", style = MaterialTheme.typography.labelMedium)
-                }
-                Button(
-                    onClick = {
-                        when (sheetType) {
-                            ProfileSheetType.USERNAME -> {
-                                val trimmed = username.trim()
-                                if (trimmed.isNotEmpty()) onSaveUsername(trimmed)
-                            }
-
-                            ProfileSheetType.EMAIL -> {
-                                val trimmed = email.trim()
-                                if (trimmed.isNotEmpty()) onSaveEmail(trimmed)
-                            }
-
-                            ProfileSheetType.PASSWORD -> {
-                                if (currentPassword.isNotEmpty() && newPassword.isNotEmpty()) {
-                                    onSavePassword(currentPassword, newPassword)
-                                }
-                            }
-                        }
-                    },
-                    shape = CircleShape,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.primaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                    ),
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(48.dp),
-                    enabled = !currentIsSaving
-                ) {
-                    Text(
-                        text = if (sheetType == ProfileSheetType.PASSWORD) "Обновить" else "Сохранить",
-                        style = MaterialTheme.typography.labelMedium
-                    )
-                }
+                        .align(Alignment.BottomCenter)
+                        .padding(horizontal = 20.dp, vertical = 16.dp)
+                )
             }
         }
+
     }
 }

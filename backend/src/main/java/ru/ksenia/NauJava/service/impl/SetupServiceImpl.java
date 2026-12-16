@@ -10,13 +10,17 @@ import ru.ksenia.NauJava.entity.Pedal;
 import ru.ksenia.NauJava.entity.PedalSlot;
 import ru.ksenia.NauJava.entity.Setup;
 import ru.ksenia.NauJava.entity.User;
+import ru.ksenia.NauJava.event.ImageCleanupPublisher;
 import ru.ksenia.NauJava.exception.ResourceNotFoundException;
 import ru.ksenia.NauJava.repository.*;
-import ru.ksenia.NauJava.service.interfaces.CloudinaryService;
 import ru.ksenia.NauJava.service.interfaces.SetupService;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 public class SetupServiceImpl implements SetupService {
@@ -26,19 +30,19 @@ public class SetupServiceImpl implements SetupService {
     private final GuitarRepository guitarRepository;
     private final AmpRepository ampRepository;
     private final CabRepository cabRepository;
-    private final CloudinaryService cloudinaryService;
+    private final ImageCleanupPublisher imageCleanupPublisher;
 
     @Autowired
     public SetupServiceImpl(SetupRepository setupRepository, UserRepository userRepository,
                             PedalRepository pedalRepository, GuitarRepository guitarRepository,
-                            AmpRepository ampRepository, CabRepository cabRepository, CloudinaryService cloudinaryService) {
+                            AmpRepository ampRepository, CabRepository cabRepository, ImageCleanupPublisher imageCleanupPublisher) {
         this.setupRepository = setupRepository;
         this.userRepository = userRepository;
         this.pedalRepository = pedalRepository;
         this.guitarRepository = guitarRepository;
         this.ampRepository = ampRepository;
         this.cabRepository = cabRepository;
-        this.cloudinaryService = cloudinaryService;
+        this.imageCleanupPublisher = imageCleanupPublisher;
     }
 
     @Override
@@ -64,7 +68,7 @@ public class SetupServiceImpl implements SetupService {
         Setup setup = getSetup(setupId, userId);
         String image = setup.getImageUrl();
         setupRepository.delete(setup);
-        cloudinaryService.deleteImageByUrl(image);
+        imageCleanupPublisher.deleteAfterCommit(image);
     }
 
     @Override
@@ -75,7 +79,7 @@ public class SetupServiceImpl implements SetupService {
         applyFields(setup, newSetup, userId);
         String newImage = setup.getImageUrl();
         SetupResponse setupUpd = SetupResponse.fromEntity(setupRepository.save(setup));
-        cloudinaryService.replaceImage(oldImage, newImage);
+        imageCleanupPublisher.replaceAfterCommit(oldImage, newImage);
         return setupUpd;
     }
 
@@ -98,7 +102,7 @@ public class SetupServiceImpl implements SetupService {
         Setup setup = setupRepository.findById(setupId).orElseThrow(() -> new ResourceNotFoundException("Пресет не найден"));
         String image = setup.getImageUrl();
         setupRepository.delete(setup);
-        cloudinaryService.deleteImageByUrl(image);
+        imageCleanupPublisher.deleteAfterCommit(image);
     }
 
     private void applyPedalboard(Setup setup, Long userId, List<PedalSlotRequest> newData) {
@@ -109,9 +113,17 @@ public class SetupServiceImpl implements SetupService {
         if (newData == null || newData.isEmpty()) {
             return;
         }
+        Set<Long> pedalIds = newData.stream()
+                .map(PedalSlotRequest::pedalId)
+                .collect(Collectors.toSet());
+        Map<Long, Pedal> pedalsById = pedalRepository.findAllByIdInAndUserId(pedalIds, userId).stream()
+                .collect(Collectors.toMap(Pedal::getId, Function.identity()));
         for (int i = 0; i < newData.size(); i++) {
             PedalSlotRequest newSlot = newData.get(i);
-            Pedal pedal = pedalRepository.findByIdAndUserId(newSlot.pedalId(), userId).orElseThrow(() -> new ResourceNotFoundException("Педаль не найдена"));
+            Pedal pedal = pedalsById.get(newSlot.pedalId());
+            if (pedal == null) {
+                throw new ResourceNotFoundException("Педаль не найдена");
+            }
             PedalSlot slot = new PedalSlot(
                     setup, pedal, i, pedal.getPedalType().getChainZone(), newSlot.config()
             );

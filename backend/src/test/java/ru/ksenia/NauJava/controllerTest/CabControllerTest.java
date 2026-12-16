@@ -18,6 +18,7 @@ import ru.ksenia.NauJava.dto.CabRequest;
 import ru.ksenia.NauJava.dto.CabResponse;
 import ru.ksenia.NauJava.entity.User;
 import ru.ksenia.NauJava.enums.Role;
+import ru.ksenia.NauJava.exception.ConflictException;
 import ru.ksenia.NauJava.exception.ExceptionControllerAdvice;
 import ru.ksenia.NauJava.exception.ResourceNotFoundException;
 import ru.ksenia.NauJava.security.CustomUserDetails;
@@ -65,11 +66,11 @@ public class CabControllerTest {
     }
 
     @Test
-    void addCab200ReturnsCabResponse() {
+    void addCab201ReturnsCabResponse() {
         when(cabService.addCab(request, 1L)).thenReturn(response);
         RestAssuredMockMvc.given().contentType(ContentType.JSON).body(request)
                 .when().post("/api/cabs").then()
-                .statusCode(200).contentType(ContentType.JSON)
+                .statusCode(201).contentType(ContentType.JSON)
                 .body("id", equalTo(10))
                 .body("brand", equalTo("Marshall"))
                 .body("model", equalTo("1960A"))
@@ -191,13 +192,13 @@ public class CabControllerTest {
     }
 
     @Test
-    void deleteCab400UsedInSetups() {
-        doThrow(new IllegalStateException(usedInSetupsError))
+    void deleteCab409UsedInSetups() {
+        doThrow(new ConflictException(usedInSetupsError))
                 .when(cabService).deleteCab(10L, 1L);
         RestAssuredMockMvc.given().when()
                 .delete("/api/cabs/{id}", "10")
-                .then().statusCode(400)
-                .body("status", equalTo(400))
+                .then().statusCode(409)
+                .body("status", equalTo(409))
                 .body("message", equalTo(usedInSetupsError));
     }
 
@@ -296,13 +297,13 @@ public class CabControllerTest {
     }
 
     @Test
-    void deleteCabAdmin400UsedInSetups() {
-        doThrow(new IllegalStateException(usedInSetupsError))
+    void deleteCabAdmin409UsedInSetups() {
+        doThrow(new ConflictException(usedInSetupsError))
                 .when(cabService).deleteCabAdmin(10L);
         RestAssuredMockMvc.given().when()
                 .delete("/api/cabs/admin/{id}", "10")
-                .then().statusCode(400)
-                .body("status", equalTo(400))
+                .then().statusCode(409)
+                .body("status", equalTo(409))
                 .body("message", equalTo(usedInSetupsError));
     }
 }

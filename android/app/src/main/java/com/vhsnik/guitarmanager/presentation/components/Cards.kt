@@ -322,9 +322,7 @@ fun PhotoCardForm(
         Row(
             Modifier
                 .fillMaxWidth()
-                .padding(
-                    8.dp, 8.dp, 8.dp, 14.dp
-                ),
+                .padding(8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -358,7 +356,7 @@ fun PhotoCardForm(
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
-                    "Выберете фото из галереи",
+                    "Выберите фото из галереи",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

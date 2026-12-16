@@ -19,6 +19,7 @@ import ru.ksenia.NauJava.dto.PedalResponse;
 import ru.ksenia.NauJava.entity.User;
 import ru.ksenia.NauJava.enums.PedalTypes;
 import ru.ksenia.NauJava.enums.Role;
+import ru.ksenia.NauJava.exception.ConflictException;
 import ru.ksenia.NauJava.exception.ExceptionControllerAdvice;
 import ru.ksenia.NauJava.exception.ResourceNotFoundException;
 import ru.ksenia.NauJava.security.CustomUserDetails;
@@ -69,11 +70,11 @@ public class PedalControllerTest {
     }
 
     @Test
-    void addPedal200ReturnsPedalResponse() {
+    void addPedal201ReturnsPedalResponse() {
         when(pedalService.addPedal(pedalRequest, 1L)).thenReturn(pedalResponse);
         RestAssuredMockMvc.given().contentType(ContentType.JSON).body(pedalRequest)
                 .when().post("/api/pedals").then()
-                .statusCode(200).contentType(ContentType.JSON)
+                .statusCode(201).contentType(ContentType.JSON)
                 .body("id", equalTo(10))
                 .body("brand", equalTo("Ibanez"))
                 .body("model", equalTo("Tubescreamer"))
@@ -195,13 +196,13 @@ public class PedalControllerTest {
     }
 
     @Test
-    void deletePedal400UsedInSetups() {
-        doThrow(new IllegalStateException(usedInSetupsError))
+    void deletePedal409UsedInSetups() {
+        doThrow(new ConflictException(usedInSetupsError))
                 .when(pedalService).deletePedal(10L, 1L);
         RestAssuredMockMvc.given().when()
                 .delete("/api/pedals/{id}", "10")
-                .then().statusCode(400)
-                .body("status", equalTo(400))
+                .then().statusCode(409)
+                .body("status", equalTo(409))
                 .body("message", equalTo(usedInSetupsError));
     }
 
@@ -300,13 +301,13 @@ public class PedalControllerTest {
     }
 
     @Test
-    void deletePedalAdmin400UsedInSetups() {
-        doThrow(new IllegalStateException(usedInSetupsError))
+    void deletePedalAdmin409UsedInSetups() {
+        doThrow(new ConflictException(usedInSetupsError))
                 .when(pedalService).deletePedalAdmin(10L);
         RestAssuredMockMvc.given().when()
                 .delete("/api/pedals/admin/{id}", "10")
-                .then().statusCode(400)
-                .body("status", equalTo(400))
+                .then().statusCode(409)
+                .body("status", equalTo(409))
                 .body("message", equalTo(usedInSetupsError));
     }
 }

@@ -1,7 +1,7 @@
 package com.vhsnik.guitarmanager.data.network
 
 import com.squareup.moshi.Moshi
-import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
+import com.vhsnik.guitarmanager.BuildConfig
 import com.vhsnik.guitarmanager.data.local.TokenDataStore
 import com.vhsnik.guitarmanager.data.network.apiService.AmpApiService
 import com.vhsnik.guitarmanager.data.network.apiService.AuthApiService
@@ -26,13 +26,11 @@ import javax.inject.Singleton
 @Module
 @InstallIn(SingletonComponent::class)
 object NetworkModule {
-    private const val BASE_URL = "http://192.168.1.115:8080/"
 
     @Provides
     @Singleton
     fun provideMoshi(): Moshi {
         return Moshi.Builder()
-            .add(KotlinJsonAdapterFactory())
             .build()
     }
 
@@ -40,7 +38,8 @@ object NetworkModule {
     @Singleton
     fun provideOkHttpClient(tokenDataStore: TokenDataStore): OkHttpClient {
         val loggingInterceptor = HttpLoggingInterceptor().apply {
-            level = HttpLoggingInterceptor.Level.BODY
+            level = if (BuildConfig.DEBUG) HttpLoggingInterceptor.Level.BODY
+            else HttpLoggingInterceptor.Level.NONE
         }
         val authInterceptor = Interceptor { chain ->
             val originalRequest = chain.request()
@@ -53,7 +52,7 @@ object NetworkModule {
         }
         return OkHttpClient.Builder()
             .connectTimeout(35000, TimeUnit.MILLISECONDS)
-            .readTimeout(35000, TimeUnit.MILLISECONDS)
+            .readTimeout(60000, TimeUnit.MILLISECONDS)
             .writeTimeout(35000, TimeUnit.MILLISECONDS)
             .addInterceptor(loggingInterceptor)
             .addInterceptor(authInterceptor)
@@ -67,7 +66,7 @@ object NetworkModule {
         moshi: Moshi
     ): Retrofit {
         return Retrofit.Builder()
-            .baseUrl(BASE_URL)
+            .baseUrl(BuildConfig.BASE_URL)
             .client(okHttpClient)
             .addConverterFactory(MoshiConverterFactory.create(moshi))
             .build()

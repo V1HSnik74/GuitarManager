@@ -1,5 +1,6 @@
 package com.vhsnik.guitarmanager.data.network.apiService
 
+import com.vhsnik.guitarmanager.data.network.model.GenerateSetupRequestDto
 import com.vhsnik.guitarmanager.data.network.model.SetupRequestDto
 import com.vhsnik.guitarmanager.data.network.model.SetupResponseDto
 import retrofit2.http.Body
@@ -30,4 +31,7 @@ interface SetupApiService {
 
     @DELETE("api/setups/admin/{id}")
     suspend fun deleteSetupAdmin(@Path("id") id: Long)
+
+    @POST("api/setups/generate")
+    suspend fun generateSetup(@Body body: GenerateSetupRequestDto): SetupRequestDto
 }

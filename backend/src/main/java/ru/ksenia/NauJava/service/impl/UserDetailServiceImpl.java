@@ -5,23 +5,25 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Component;
+
 import ru.ksenia.NauJava.entity.User;
+import ru.ksenia.NauJava.repository.UserRepository;
 import ru.ksenia.NauJava.security.CustomUserDetails;
-import ru.ksenia.NauJava.service.interfaces.UserService;
 
 @Component
 public class UserDetailServiceImpl implements UserDetailsService {
-    private final UserService userService;
+    private final UserRepository userRepository;
 
     @Autowired
-    public UserDetailServiceImpl(UserService userService) {
-        this.userService = userService;
+    public UserDetailServiceImpl(UserRepository userRepository) {
+        this.userRepository = userRepository;
     }
 
     @Override
     public UserDetails loadUserByUsername(String loginInput) throws UsernameNotFoundException {
-        User user = userService.getUserByUsernameOrEmail(loginInput, loginInput);
+        User user = userRepository.findByEmailOrUsername(
+                loginInput.trim().toLowerCase(), loginInput.trim()
+        ).orElseThrow(() -> new UsernameNotFoundException("пользователь не найден"));
         return new CustomUserDetails(user);
-
     }
 }

@@ -7,7 +7,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowRight
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.Lock
@@ -192,7 +192,7 @@ private fun AccountActionRow(
             )
         }
         Icon(
-            Icons.AutoMirrored.Default.ArrowRight,
+            Icons.AutoMirrored.Rounded.KeyboardArrowRight,
             null,
             tint = MaterialTheme.colorScheme.outline,
             modifier = Modifier.size(22.dp)

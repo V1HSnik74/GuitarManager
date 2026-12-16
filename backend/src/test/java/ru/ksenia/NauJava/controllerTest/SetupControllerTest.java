@@ -63,11 +63,11 @@ public class SetupControllerTest {
     }
 
     @Test
-    void addSetup200ReturnsSetupResponse() {
+    void addSetup201ReturnsSetupResponse() {
         when(setupService.addSetup(setupRequest, 1L)).thenReturn(setupResponse);
         RestAssuredMockMvc.given().contentType(ContentType.JSON).body(setupRequest)
                 .when().post("/api/setups")
-                .then().statusCode(200).contentType(ContentType.JSON)
+                .then().statusCode(201).contentType(ContentType.JSON)
                 .body("id", equalTo(10))
                 .body("name", equalTo("Setup1"))
                 .body("pedalboard", hasSize(0));

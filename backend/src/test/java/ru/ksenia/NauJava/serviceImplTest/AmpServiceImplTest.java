@@ -12,12 +12,13 @@ import ru.ksenia.NauJava.entity.Amp;
 import ru.ksenia.NauJava.entity.User;
 import ru.ksenia.NauJava.enums.AmpTypes;
 import ru.ksenia.NauJava.enums.Role;
+import ru.ksenia.NauJava.event.ImageCleanupPublisher;
+import ru.ksenia.NauJava.exception.ConflictException;
 import ru.ksenia.NauJava.exception.ResourceNotFoundException;
 import ru.ksenia.NauJava.repository.AmpRepository;
 import ru.ksenia.NauJava.repository.SetupRepository;
 import ru.ksenia.NauJava.repository.UserRepository;
 import ru.ksenia.NauJava.service.impl.AmpServiceImpl;
-import ru.ksenia.NauJava.service.interfaces.CloudinaryService;
 
 import java.util.List;
 import java.util.Optional;
@@ -36,7 +37,7 @@ public class AmpServiceImplTest {
     @Mock
     private UserRepository userRepository;
     @Mock
-    private CloudinaryService cloudinaryService;
+    private ImageCleanupPublisher imageCleanupPublisher;
     @InjectMocks
     private AmpServiceImpl ampService;
     private User user;
@@ -84,7 +85,7 @@ public class AmpServiceImplTest {
         when(ampRepository.findByIdAndUserId(10L, 1L)).thenReturn(Optional.of(amp));
         when(ampRepository.save(any(Amp.class))).thenAnswer(inv -> inv.getArgument(0));
         assertEquals(expected, ampService.updateAmp(newData, 10L, 1L));
-        verify(cloudinaryService).replaceImage(oldImage, newData.imageUrl());
+        verify(imageCleanupPublisher).replaceAfterCommit(oldImage, newData.imageUrl());
     }
 
     @Test
@@ -100,14 +101,14 @@ public class AmpServiceImplTest {
         when(setupRepository.existsByAmpId(10L)).thenReturn(false);
         ampService.deleteAmp(10L, 1L);
         verify(ampRepository).delete(amp);
-        verify(cloudinaryService).deleteImageByUrl(amp.getImageUrl());
+        verify(imageCleanupPublisher).deleteAfterCommit(amp.getImageUrl());
     }
 
     @Test
     void testDeleteAmpUsedInSetup() {
         when(ampRepository.findByIdAndUserId(10L, 1L)).thenReturn(Optional.of(amp));
         when(setupRepository.existsByAmpId(10L)).thenReturn(true);
-        assertThrows(IllegalStateException.class, () -> ampService.deleteAmp(10L, 1L));
+        assertThrows(ConflictException.class, () -> ampService.deleteAmp(10L, 1L));
         verify(ampRepository, never()).delete(any());
     }
 
@@ -124,14 +125,14 @@ public class AmpServiceImplTest {
         when(setupRepository.existsByAmpId(10L)).thenReturn(false);
         ampService.deleteAmpAdmin(amp.getId());
         verify(ampRepository).delete(amp);
-        verify(cloudinaryService).deleteImageByUrl(amp.getImageUrl());
+        verify(imageCleanupPublisher).deleteAfterCommit(amp.getImageUrl());
     }
 
     @Test
     void testDeleteAmpAdminUsedInSetup() {
         when(ampRepository.findById(10L)).thenReturn(Optional.of(amp));
         when(setupRepository.existsByAmpId(10L)).thenReturn(true);
-        assertThrows(IllegalStateException.class, () -> ampService.deleteAmpAdmin(10L));
+        assertThrows(ConflictException.class, () -> ampService.deleteAmpAdmin(10L));
         verify(ampRepository, never()).delete(any());
     }
 

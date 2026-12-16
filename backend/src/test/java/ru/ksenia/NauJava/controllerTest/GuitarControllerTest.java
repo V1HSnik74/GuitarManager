@@ -18,6 +18,7 @@ import ru.ksenia.NauJava.dto.GuitarRequest;
 import ru.ksenia.NauJava.dto.GuitarResponse;
 import ru.ksenia.NauJava.entity.User;
 import ru.ksenia.NauJava.enums.Role;
+import ru.ksenia.NauJava.exception.ConflictException;
 import ru.ksenia.NauJava.exception.ExceptionControllerAdvice;
 import ru.ksenia.NauJava.exception.ResourceNotFoundException;
 import ru.ksenia.NauJava.security.CustomUserDetails;
@@ -68,11 +69,11 @@ public class GuitarControllerTest {
     }
 
     @Test
-    void addGuitar200ReturnsGuitarResponse() {
+    void addGuitar201ReturnsGuitarResponse() {
         when(guitarService.addGuitar(request, 1L)).thenReturn(response);
         RestAssuredMockMvc.given().contentType(ContentType.JSON).body(request)
                 .when().post("/api/guitars").then()
-                .statusCode(200).contentType(ContentType.JSON)
+                .statusCode(201).contentType(ContentType.JSON)
                 .body("id", equalTo(10))
                 .body("brand", equalTo("Ibanez"))
                 .body("model", equalTo("Roadstar II"))
@@ -209,13 +210,13 @@ public class GuitarControllerTest {
     }
 
     @Test
-    void deleteGuitar400UsedInSetups() {
-        doThrow(new IllegalStateException(usedInSetupsError))
+    void deleteGuitar409UsedInSetups() {
+        doThrow(new ConflictException(usedInSetupsError))
                 .when(guitarService).deleteGuitar(10L, 1L);
         RestAssuredMockMvc.given().when()
                 .delete("/api/guitars/{id}", "10")
-                .then().statusCode(400)
-                .body("status", equalTo(400))
+                .then().statusCode(409)
+                .body("status", equalTo(409))
                 .body("message", equalTo(usedInSetupsError));
     }
 
@@ -320,13 +321,13 @@ public class GuitarControllerTest {
     }
 
     @Test
-    void deleteGuitarAdmin400UsedInSetups() {
-        doThrow(new IllegalStateException(usedInSetupsError))
+    void deleteGuitarAdmin409UsedInSetups() {
+        doThrow(new ConflictException(usedInSetupsError))
                 .when(guitarService).deleteGuitarAdmin(10L);
         RestAssuredMockMvc.given().when()
                 .delete("/api/guitars/admin/{id}", "10")
-                .then().statusCode(400)
-                .body("status", equalTo(400))
+                .then().statusCode(409)
+                .body("status", equalTo(409))
                 .body("message", equalTo(usedInSetupsError));
     }
 }

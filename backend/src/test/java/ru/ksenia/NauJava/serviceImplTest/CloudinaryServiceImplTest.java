@@ -88,30 +88,4 @@ public class CloudinaryServiceImplTest {
         when(uploader.destroy(anyString(), anyMap())).thenThrow(new IOException("ошибка загрузки"));
         assertThrows(FileStorageException.class, () -> cloudinaryService.deleteImageByUrl(oldUrl));
     }
-
-    @Test
-    void testReplaceImageDeletesOldWhenUrlChanged() throws IOException {
-        when(cloudinary.uploader()).thenReturn(uploader);
-        cloudinaryService.replaceImage(oldUrl, newUrl);
-        verify(uploader).destroy(eq("old"), anyMap());
-    }
-
-    @Test
-    void testReplaceImageDoesNothingWhenSameUrl() {
-        cloudinaryService.replaceImage(oldUrl, oldUrl);
-        verifyNoInteractions(cloudinary);
-    }
-
-    @Test
-    void testReplaceImageDoesNothingWhenOldUrlIsNull() {
-        cloudinaryService.replaceImage(null, newUrl);
-        verifyNoInteractions(cloudinary);
-    }
-
-    @Test
-    void testReplaceImageDeletesOldWhenNewUrlIsNull() throws IOException {
-        when(cloudinary.uploader()).thenReturn(uploader);
-        cloudinaryService.replaceImage(oldUrl, null);
-        verify(uploader).destroy(eq("old"), anyMap());
-    }
 }

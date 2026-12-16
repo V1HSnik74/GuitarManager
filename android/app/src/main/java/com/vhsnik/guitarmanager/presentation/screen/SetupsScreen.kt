@@ -1,11 +1,14 @@
 package com.vhsnik.guitarmanager.presentation.screen
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Layers
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.SearchOff
@@ -32,6 +35,7 @@ fun SetupsScreen(
     onSetupClick: (Long) -> Unit,
     onAddSetupClick: () -> Unit,
     onEditSetupClick: (Long) -> Unit,
+    onAiGenerateClick: () -> Unit,
     setupsViewModel: SetupsViewModel = hiltViewModel()
 ) {
     val setupsUiState by setupsViewModel.setupsUiState.collectAsStateWithLifecycle()
@@ -159,6 +163,29 @@ fun SetupsScreen(
                 "Добавить пресет", { onAddSetupClick() },
                 Icons.Outlined.Add, true
             )
+            OutlinedButton(
+                onClick = onAiGenerateClick,
+                shape = CircleShape,
+                colors = ButtonDefaults.outlinedButtonColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                    contentColor = MaterialTheme.colorScheme.onSurface
+                ),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(0.5f)),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp)
+            ) {
+                Icon(
+                    Icons.Outlined.AutoAwesome,
+                    null,
+                    modifier = Modifier.size(20.dp)
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    "Сгенерировать пресет",
+                    style = MaterialTheme.typography.labelLarge
+                )
+            }
         }
     }
     if (isDeleteOpened) {

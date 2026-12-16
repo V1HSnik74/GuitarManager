@@ -2,6 +2,8 @@ package ru.ksenia.NauJava.repository;
 
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+
 import ru.ksenia.NauJava.entity.Setup;
 
 import java.util.List;
@@ -21,4 +23,8 @@ public interface SetupRepository extends JpaRepository<Setup, Long> {
     @Override
     @EntityGraph(attributePaths = {"user", "guitar", "amp", "cab", "pedalboard", "pedalboard.pedal"})
     List<Setup> findAll();
+
+    @Query("select s from Setup s")
+    @EntityGraph(attributePaths = {"user", "guitar", "amp"})
+    List<Setup> findAllForAdminCatalog();
 }

@@ -38,9 +38,7 @@ public class GeminiClient {
                         .thinkingLevel(ThinkingLevel.Known.LOW).build())
                 .build();
         try {
-            log.info("Отправляю запрос в Gemini, model={}", model);
             GenerateContentResponse response = client.models.generateContent(model, userPrompt, config);
-            log.info("Ответ от Gemini получен");
             String text = response.text();
             if (text == null || text.isBlank()) {
                 throw new AiGenerationException("AI вернул пустой ответ");

@@ -13,14 +13,15 @@ import ru.ksenia.NauJava.enums.AmpTypes;
 import ru.ksenia.NauJava.enums.ChainZone;
 import ru.ksenia.NauJava.enums.PedalTypes;
 import ru.ksenia.NauJava.enums.Role;
+import ru.ksenia.NauJava.event.ImageCleanupPublisher;
 import ru.ksenia.NauJava.exception.ResourceNotFoundException;
 import ru.ksenia.NauJava.repository.*;
 import ru.ksenia.NauJava.service.impl.SetupServiceImpl;
-import ru.ksenia.NauJava.service.interfaces.CloudinaryService;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -31,7 +32,7 @@ public class SetupServiceImplTest {
     @Mock private AmpRepository ampRepository;
     @Mock private SetupRepository setupRepository;
     @Mock private UserRepository userRepository;
-    @Mock private CloudinaryService cloudinaryService;
+    @Mock private ImageCleanupPublisher imageCleanupPublisher;
     @Mock private PedalRepository pedalRepository;
     @Mock private GuitarRepository guitarRepository;
     @Mock private CabRepository cabRepository;
@@ -113,8 +114,8 @@ public class SetupServiceImplTest {
         Pedal delay = new Pedal("Delay", "DM-2w", PedalTypes.DELAY, null, user);
         delay.setId(6L);
         when(userRepository.findById(1L)).thenReturn(Optional.of(user));
-        when(pedalRepository.findByIdAndUserId(5L, 1L)).thenReturn(Optional.of(tubescreamer));
-        when(pedalRepository.findByIdAndUserId(6L, 1L)).thenReturn(Optional.of(delay));
+        when(pedalRepository.findAllByIdInAndUserId(Set.of(5L, 6L), 1L))
+                .thenReturn(List.of(tubescreamer, delay));
         when(setupRepository.save(any(Setup.class))).thenAnswer(inv ->
                 inv.getArgument(0));
         SetupRequest request = new SetupRequest("Setup1", null, null, null, null, null,
@@ -134,7 +135,7 @@ public class SetupServiceImplTest {
     @Test
     void testAddSetupWithForeignPedal() {
         when(userRepository.findById(1L)).thenReturn(Optional.of(user));
-        when(pedalRepository.findByIdAndUserId(5L, 1L)).thenReturn(Optional.empty());
+        when(pedalRepository.findAllByIdInAndUserId(Set.of(5L), 1L)).thenReturn(List.of());
         SetupRequest request = new SetupRequest("Setup1", null, null, null, null, null,
                 List.of(new PedalSlotRequest(5L, null)), oldImage);
         assertThrows(ResourceNotFoundException.class, () -> setupService.addSetup(request, 1L));
@@ -151,7 +152,7 @@ public class SetupServiceImplTest {
         when(setupRepository.findByIdAndUserId(10L, 1L)).thenReturn(Optional.of(setup));
         when(setupRepository.save(any(Setup.class))).thenAnswer(inv -> inv.getArgument(0));
         assertEquals(expected, setupService.updateSetup(newData, 10L, 1L));
-        verify(cloudinaryService).replaceImage(oldImage, newData.imageUrl());
+        verify(imageCleanupPublisher).replaceAfterCommit(oldImage, newData.imageUrl());
     }
 
     @Test
@@ -190,7 +191,7 @@ public class SetupServiceImplTest {
         when(setupRepository.findByIdAndUserId(10L, 1L)).thenReturn(Optional.of(setup));
         setupService.deleteSetup(10L, 1L);
         verify(setupRepository).delete(setup);
-        verify(cloudinaryService).deleteImageByUrl(setup.getImageUrl());
+        verify(imageCleanupPublisher).deleteAfterCommit(setup.getImageUrl());
     }
 
     @Test
@@ -205,7 +206,7 @@ public class SetupServiceImplTest {
         when(setupRepository.findById(10L)).thenReturn(Optional.of(setup));
         setupService.deleteSetupAdmin(setup.getId());
         verify(setupRepository).delete(setup);
-        verify(cloudinaryService).deleteImageByUrl(setup.getImageUrl());
+        verify(imageCleanupPublisher).deleteAfterCommit(setup.getImageUrl());
     }
 
     @Test

@@ -7,13 +7,12 @@ import org.springframework.transaction.annotation.Transactional;
 
 import ru.ksenia.NauJava.dto.AuthResponse;
 import ru.ksenia.NauJava.dto.ChangePasswordRequest;
-import ru.ksenia.NauJava.dto.RegisterRequest;
 import ru.ksenia.NauJava.dto.UpdateProfileResponse;
 import ru.ksenia.NauJava.dto.UserProfileResponse;
 import ru.ksenia.NauJava.dto.UserUpdateRequest;
 import ru.ksenia.NauJava.entity.RefreshToken;
 import ru.ksenia.NauJava.entity.User;
-import ru.ksenia.NauJava.enums.Role;
+import ru.ksenia.NauJava.exception.ConflictException;
 import ru.ksenia.NauJava.exception.ResourceNotFoundException;
 import ru.ksenia.NauJava.repository.UserRepository;
 import ru.ksenia.NauJava.security.JwtService;
@@ -36,29 +35,6 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public User addNewUser(RegisterRequest request) {
-        String username = request.username().trim();
-        String email = request.email().trim();
-        if (userRepository.existsByEmail(email)) {
-            throw new IllegalArgumentException("Пользователь с такой почтой уже существует");
-        }
-        if (userRepository.existsByUsername(username)) {
-            throw new IllegalArgumentException("Это имя пользователя уже занято");
-        }
-        User user = new User();
-        user.setUsername(username);
-        user.setPassword(passwordEncoder.encode(request.password()));
-        user.setRole(Role.USER);
-        user.setEmail(email);
-        return userRepository.save(user);
-    }
-
-    @Override
-    public User getUserByUsernameOrEmail(String username, String email) {
-        return userRepository.findByEmailOrUsername(email, username).orElseThrow(() -> new ResourceNotFoundException("Пользователь не найден"));
-    }
-
-    @Override
     @Transactional(readOnly = true)
     public UserProfileResponse getProfile(Long id) {
         User user = getUser(id);
@@ -70,12 +46,12 @@ public class UserServiceImpl implements UserService {
     public UpdateProfileResponse updateProfile(Long id, UserUpdateRequest request) {
         User user = getUser(id);
         String newUsername = request.username().trim();
-        String newEmail = request.email().trim();
+        String newEmail = request.email().trim().toLowerCase();
         if (userRepository.existsByEmailAndIdNot(newEmail, id)) {
-            throw new IllegalArgumentException("Пользователь с такой почтой уже существует");
+            throw new ConflictException("Пользователь с такой почтой уже существует");
         }
         if (userRepository.existsByUsernameAndIdNot(newUsername, id)) {
-            throw new IllegalArgumentException("Пользователь с таким именем уже существует");
+            throw new ConflictException("Пользователь с таким именем уже существует");
         }
         user.setUsername(newUsername);
         user.setEmail(newEmail);

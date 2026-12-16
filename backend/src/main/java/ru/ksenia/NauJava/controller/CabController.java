@@ -22,6 +22,7 @@ public class CabController {
     }
 
     @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
     public CabResponse addCab(@Valid @RequestBody CabRequest cab, @AuthenticationPrincipal CustomUserDetails currUser) {
         return cabService.addCab(cab, currUser.getId());
     }

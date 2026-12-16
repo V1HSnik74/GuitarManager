@@ -62,8 +62,9 @@ fun SheetTemplate(
     val launcher = rememberLauncherForActivityResult(
         ActivityResultContracts.PickVisualMedia()
     ) { it?.let { uri = it } }
+    val snackbarHostState = LocalSnackbarHostState.current
     ModalBottomSheet(
-        {if (!currentIsLoading) onDismiss()}, sheetState = sheetState,
+        { if (!currentIsLoading) onDismiss() }, sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
         dragHandle = {
@@ -79,53 +80,64 @@ fun SheetTemplate(
             )
         }
     ) {
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+        Box(Modifier.fillMaxWidth()) {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp)
+                    .padding(bottom = 28.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                Text(
-                    if (isEditing) "Редактировать $entityName" else "Добавить $entityName",
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                TopBarButton(closeAnimation, Icons.Default.Close, "Close sheet")
-            }
-            Spacer(Modifier.height(8.dp))
-            PhotoCardForm(mockImage, placeholders.photo, {
-                launcher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-            }, uri?.toString() ?: imageUrl)
-            Row(
-                Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        if (isEditing) "Редактировать $entityName" else "Добавить $entityName",
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    TopBarButton(closeAnimation, Icons.Default.Close, "Close sheet")
+                }
+                Spacer(Modifier.height(8.dp))
+                PhotoCardForm(mockImage, placeholders.photo, {
+                    launcher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                }, uri?.toString() ?: imageUrl)
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    TextFieldForm(
+                        brand, { brand = it },
+                        "Бренд", placeholders.brand, Modifier.weight(1f)
+                    )
+                    TextFieldForm(
+                        model, { model = it },
+                        "Модель", placeholders.model, Modifier.weight(1f)
+                    )
+                }
+                content()
                 TextFieldForm(
-                    brand, { brand = it },
-                    "Бренд", placeholders.brand, Modifier.weight(1f)
+                    description, { description = it },
+                    "Описание", placeholders.description
                 )
-                TextFieldForm(
-                    model, { model = it },
-                    "Модель", placeholders.model, Modifier.weight(1f)
+                BigButtonGreen(
+                    if (isLoading) "Сохранение..." else "Сохранить $entityName",
+                    { onSave(brand, model, description, uri) },
+                    isEnabled = brand.isNotEmpty() && model.isNotEmpty() && !isLoading
                 )
             }
-            content()
-            TextFieldForm(
-                description, { description = it },
-                "Описание", placeholders.description
-            )
-            BigButtonGreen(
-                if (isLoading) "Сохранение..." else "Сохранить $entityName",
-                { onSave(brand, model, description, uri) },
-                isEnabled = brand.isNotEmpty() && model.isNotEmpty() && !isLoading
-            )
+            if (snackbarHostState != null) {
+                AppSnackbarHost(
+                    hostState = snackbarHostState,
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(horizontal = 20.dp, vertical = 16.dp)
+                )
+            }
         }
+
     }
 }

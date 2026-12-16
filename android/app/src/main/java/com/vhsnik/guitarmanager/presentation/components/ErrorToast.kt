@@ -10,6 +10,7 @@ import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -23,6 +24,26 @@ class ErrorToastVisuals(
     override val withDismissAction: Boolean = true,
     override val duration: SnackbarDuration = SnackbarDuration.Short
 ) : SnackbarVisuals
+
+val LocalSnackbarHostState = staticCompositionLocalOf<SnackbarHostState?> { null }
+
+@Composable
+fun AppSnackbarHost(
+    hostState: SnackbarHostState,
+    modifier: Modifier = Modifier
+) {
+    SnackbarHost(
+        hostState = hostState,
+        modifier = modifier
+    ) {
+        val visuals = it.visuals as? ErrorToastVisuals
+        ErrorToast(
+            title = visuals?.title ?: "Ошибка",
+            message = it.visuals.message,
+            onDismiss = { it.dismiss() }
+        )
+    }
+}
 
 @Composable
 fun ErrorToast(

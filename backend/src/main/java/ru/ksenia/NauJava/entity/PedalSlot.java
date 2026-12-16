@@ -10,7 +10,10 @@ import ru.ksenia.NauJava.enums.ChainZone;
 @Setter
 @NoArgsConstructor
 @Entity
-@Table(name="pedal_slots")
+@Table(name = "pedal_slots", indexes = {
+        @Index(name = "idx_pedal_slots_setup_id", columnList = "setup_id"),
+        @Index(name = "idx_pedal_slots_pedal_id", columnList = "pedal_id")
+})
 public class PedalSlot {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

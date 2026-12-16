@@ -16,7 +16,6 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 import org.springframework.web.servlet.HandlerExceptionResolver;
 import ru.ksenia.NauJava.exception.RefreshTokenException;
-import ru.ksenia.NauJava.exception.ResourceNotFoundException;
 
 import java.io.IOException;
 
@@ -55,7 +54,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
             UserDetails userDetails;
             try {
                 userDetails = userDetailsService.loadUserByUsername(email);
-            } catch (UsernameNotFoundException | ResourceNotFoundException e) {
+            } catch (UsernameNotFoundException e) {
                 resolver.resolveException(request, response, null, new RefreshTokenException("TOKEN_INVALID", "Пользователь не найден"));
                 return;
             }

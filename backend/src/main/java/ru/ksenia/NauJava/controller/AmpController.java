@@ -21,6 +21,7 @@ public class AmpController {
     }
 
     @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
     public AmpResponse addAmp(@Valid @RequestBody AmpRequest amp, @AuthenticationPrincipal CustomUserDetails currUser) {
         return ampService.addAmp(amp, currUser.getId());
     }

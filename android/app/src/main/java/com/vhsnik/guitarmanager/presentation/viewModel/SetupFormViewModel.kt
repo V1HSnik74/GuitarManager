@@ -23,6 +23,7 @@ import com.vhsnik.guitarmanager.presentation.components.SelectedEquipment
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -37,7 +38,8 @@ data class SetupFormUiState(
     val cabs: List<CabResponseDto> = emptyList(),
     val pedals: List<PedalResponseDto> = emptyList(),
     val selectedEquipment: List<SelectedEquipment> = emptyList(),
-    val ampConfig: AmpConfigDto = AmpConfigDto()
+    val ampConfig: AmpConfigDto = AmpConfigDto(),
+    val isGenerating: Boolean = false
 )
 
 @HiltViewModel
@@ -60,6 +62,9 @@ class SetupFormViewModel @Inject constructor(
 
     private val _searchQuery = MutableStateFlow("")
     val searchQuery = _searchQuery.asStateFlow()
+
+    private val _generatedEvents = Channel<SetupRequestDto>(Channel.BUFFERED)
+    val generatedEvents = _generatedEvents.receiveAsFlow()
 
     fun onSearchQueryChange(query: String) {
         _searchQuery.value = query
@@ -207,6 +212,56 @@ class SetupFormViewModel @Inject constructor(
             val list = state.selectedEquipment.toMutableList()
             if (index in list.indices) list.removeAt(index)
             state.copy(selectedEquipment = list)
+        }
+    }
+
+    fun generateSetup(prompt: String) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isGenerating = true) }
+            when (val result = setupRepository.generateSetup(prompt)) {
+                is NetworkResult.Success -> {
+                    val draft = result.data
+                    _uiState.update {
+                        it.copy(
+                            isGenerating = false,
+                            selectedEquipment = buildSelectedEquipment(draft, it),
+                            ampConfig = draft.ampConfig ?: AmpConfigDto()
+                        )
+                    }
+                    _generatedEvents.send(draft)
+                }
+
+                is NetworkResult.Error -> {
+                    _uiState.update { it.copy(isGenerating = false) }
+                    _events.emit(
+                        UiEvents(
+                            result.message ?: "Не удалось сгенерировать пресет",
+                            false
+                        )
+                    )
+                }
+
+                is NetworkResult.Loading -> Unit
+            }
+        }
+    }
+
+    private fun buildSelectedEquipment(
+        draft: SetupRequestDto,
+        state: SetupFormUiState
+    ): List<SelectedEquipment> = buildList {
+        draft.guitarId?.let {
+            state.guitars.find { g -> g.id == it }?.let { g -> add(SelectedEquipment.Guitar(g)) }
+        }
+        draft.ampId?.let {
+            state.amps.find { a -> a.id == it }?.let { a -> add(SelectedEquipment.Amp(a)) }
+        }
+        draft.cabId?.let {
+            state.cabs.find { c -> c.id == it }?.let { c -> add(SelectedEquipment.Cab(c)) }
+        }
+        draft.pedalboard.orEmpty().forEach {
+            state.pedals.find { p -> p.id == it.pedalId }
+                ?.let { p -> add(SelectedEquipment.Pedal(p, it.config.orEmpty())) }
         }
     }
 

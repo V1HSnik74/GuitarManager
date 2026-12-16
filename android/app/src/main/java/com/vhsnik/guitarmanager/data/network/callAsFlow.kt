@@ -88,11 +88,17 @@ class NetworkCallHandler @Inject constructor(
     }
 
     suspend fun <T> call(
+        maxRetries: Int = 0,
+        retryHttp5xx: Boolean = false,
         allowRefresh: Boolean = true,
         block: suspend () -> T
     ): NetworkResult<T> =
-        callAsFlow(allowRefresh = allowRefresh, block = block)
-            .first { it !is NetworkResult.Loading }
+        callAsFlow(
+            maxRetries = maxRetries,
+            retryHttp5xx = retryHttp5xx,
+            allowRefresh = allowRefresh,
+            block = block
+        ).first { it !is NetworkResult.Loading }
 
     private suspend fun refreshTokensLocked(): Boolean {
         val refreshToken = tokenDataStore.getRefreshToken() ?: return false

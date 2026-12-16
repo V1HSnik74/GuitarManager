@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.Query;
 import ru.ksenia.NauJava.entity.Pedal;
 import ru.ksenia.NauJava.enums.PedalTypes;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -18,4 +19,6 @@ public interface PedalRepository extends JpaRepository<Pedal, Long> {
     @Override
     @EntityGraph(attributePaths = {"user"})
     List<Pedal> findAll();
+
+    List<Pedal> findAllByIdInAndUserId(Collection<Long> ids, Long userId);
 }

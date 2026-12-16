@@ -21,6 +21,7 @@ public class GuitarController {
     }
 
     @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
     public GuitarResponse addGuitar(@Valid @RequestBody GuitarRequest guitar, @AuthenticationPrincipal CustomUserDetails currUser) {
         return guitarService.addGuitar(guitar, currUser.getId());
     }

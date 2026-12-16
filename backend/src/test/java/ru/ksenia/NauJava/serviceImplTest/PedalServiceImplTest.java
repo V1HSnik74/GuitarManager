@@ -12,12 +12,13 @@ import ru.ksenia.NauJava.entity.Pedal;
 import ru.ksenia.NauJava.entity.User;
 import ru.ksenia.NauJava.enums.PedalTypes;
 import ru.ksenia.NauJava.enums.Role;
+import ru.ksenia.NauJava.event.ImageCleanupPublisher;
+import ru.ksenia.NauJava.exception.ConflictException;
 import ru.ksenia.NauJava.exception.ResourceNotFoundException;
 import ru.ksenia.NauJava.repository.PedalRepository;
 import ru.ksenia.NauJava.repository.PedalSlotRepository;
 import ru.ksenia.NauJava.repository.UserRepository;
 import ru.ksenia.NauJava.service.impl.PedalServiceImpl;
-import ru.ksenia.NauJava.service.interfaces.CloudinaryService;
 
 import java.util.List;
 import java.util.Optional;
@@ -36,7 +37,7 @@ public class PedalServiceImplTest {
     @Mock
     private UserRepository userRepository;
     @Mock
-    private CloudinaryService cloudinaryService;
+    private ImageCleanupPublisher imageCleanupPublisher;
     @InjectMocks
     private PedalServiceImpl pedalService;
     private User user;
@@ -84,7 +85,7 @@ public class PedalServiceImplTest {
         when(pedalRepository.findByIdAndUserId(10L, 1L)).thenReturn(Optional.of(pedal));
         when(pedalRepository.save(any(Pedal.class))).thenAnswer(inv -> inv.getArgument(0));
         assertEquals(expected, pedalService.updatePedal(newData, 10L, 1L));
-        verify(cloudinaryService).replaceImage(oldImage, newData.imageUrl());
+        verify(imageCleanupPublisher).replaceAfterCommit(oldImage, newData.imageUrl());
     }
 
     @Test
@@ -100,14 +101,14 @@ public class PedalServiceImplTest {
         when(pedalSlotRepository.existsByPedalId(10L)).thenReturn(false);
         pedalService.deletePedal(10L, 1L);
         verify(pedalRepository).delete(pedal);
-        verify(cloudinaryService).deleteImageByUrl(pedal.getImageUrl());
+        verify(imageCleanupPublisher).deleteAfterCommit(pedal.getImageUrl());
     }
 
     @Test
     void testDeletePedalUsedInSetup() {
         when(pedalRepository.findByIdAndUserId(10L, 1L)).thenReturn(Optional.of(pedal));
         when(pedalSlotRepository.existsByPedalId(10L)).thenReturn(true);
-        assertThrows(IllegalStateException.class, () -> pedalService.deletePedal(10L, 1L));
+        assertThrows(ConflictException.class, () -> pedalService.deletePedal(10L, 1L));
         verify(pedalRepository, never()).delete(any());
     }
 
@@ -124,14 +125,14 @@ public class PedalServiceImplTest {
         when(pedalSlotRepository.existsByPedalId(10L)).thenReturn(false);
         pedalService.deletePedalAdmin(pedal.getId());
         verify(pedalRepository).delete(pedal);
-        verify(cloudinaryService).deleteImageByUrl(pedal.getImageUrl());
+        verify(imageCleanupPublisher).deleteAfterCommit(pedal.getImageUrl());
     }
 
     @Test
     void testDeletePedalAdminUsedInSetup() {
         when(pedalRepository.findById(10L)).thenReturn(Optional.of(pedal));
         when(pedalSlotRepository.existsByPedalId(10L)).thenReturn(true);
-        assertThrows(IllegalStateException.class, () -> pedalService.deletePedalAdmin(10L));
+        assertThrows(ConflictException.class, () -> pedalService.deletePedalAdmin(10L));
         verify(pedalRepository, never()).delete(any());
     }
 

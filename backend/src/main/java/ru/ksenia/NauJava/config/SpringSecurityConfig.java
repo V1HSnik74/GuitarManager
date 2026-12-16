@@ -1,6 +1,5 @@
 package ru.ksenia.NauJava.config;
 
-import jakarta.servlet.http.HttpServletResponse;
 
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;

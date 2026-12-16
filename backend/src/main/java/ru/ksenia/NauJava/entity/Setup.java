@@ -15,7 +15,12 @@ import java.util.List;
 @Setter
 @NoArgsConstructor
 @Entity
-@Table(name = "setups")
+@Table(name = "setups", indexes = {
+        @Index(name = "idx_setups_user_id", columnList = "user_id"),
+        @Index(name = "idx_setups_guitar_id", columnList = "guitar_id"),
+        @Index(name = "idx_setups_amp_id", columnList = "amp_id"),
+        @Index(name = "idx_setups_cab_id", columnList = "cab_id")
+})
 public class Setup {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -51,6 +56,7 @@ public class Setup {
     private Cab cab;
 
     @OneToMany(mappedBy = "setup", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("orderIndex ASC")
     private List<PedalSlot> pedalboard = new ArrayList<>();
 
     public Setup(String name, String description, User user, Guitar guitar, Amp amp, AmpConfig ampConfig, Cab cab) {

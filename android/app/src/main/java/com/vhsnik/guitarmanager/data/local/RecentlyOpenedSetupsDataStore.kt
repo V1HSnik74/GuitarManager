@@ -8,9 +8,11 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
+import javax.inject.Singleton
 
 private val Context.recentDataStore by preferencesDataStore(name = "recent_setups")
 
+@Singleton
 class RecentlyOpenedSetupsDataStore @Inject constructor(
     @ApplicationContext private val context: Context
 ) {
@@ -21,7 +23,7 @@ class RecentlyOpenedSetupsDataStore @Inject constructor(
     val recentSetupIdsFlow: Flow<List<Long>> = context.recentDataStore.data.map {
         val ids = it[RECENT_KEY] ?: ""
         if (ids.isBlank()) emptyList()
-        else ids.split(",").map { it.toLong() }
+        else ids.split(",").mapNotNull { it.toLongOrNull() }
     }
 
     suspend fun rememberSetupOpened(setupId: Long) {
@@ -41,5 +43,9 @@ class RecentlyOpenedSetupsDataStore @Inject constructor(
             ids.remove(setupId)
             it[RECENT_KEY] = ids.joinToString(",")
         }
+    }
+
+    suspend fun clear() {
+        context.recentDataStore.edit { it.clear() }
     }
 }

@@ -11,25 +11,17 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.Authentication;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import ru.ksenia.NauJava.controller.AuthController;
+import ru.ksenia.NauJava.dto.AuthResponse;
 import ru.ksenia.NauJava.dto.LoginRequest;
 import ru.ksenia.NauJava.dto.RefreshRequest;
 import ru.ksenia.NauJava.dto.RegisterRequest;
-import ru.ksenia.NauJava.entity.RefreshToken;
-import ru.ksenia.NauJava.entity.User;
-import ru.ksenia.NauJava.enums.Role;
+import ru.ksenia.NauJava.exception.ConflictException;
 import ru.ksenia.NauJava.exception.ExceptionControllerAdvice;
 import ru.ksenia.NauJava.exception.RefreshTokenException;
-import ru.ksenia.NauJava.exception.ResourceNotFoundException;
-import ru.ksenia.NauJava.security.CustomUserDetails;
-import ru.ksenia.NauJava.security.JwtService;
-import ru.ksenia.NauJava.service.interfaces.RefreshTokenService;
-import ru.ksenia.NauJava.service.interfaces.UserService;
+import ru.ksenia.NauJava.service.interfaces.AuthService;
 
 import static org.hamcrest.Matchers.equalTo;
 import static org.mockito.Mockito.*;
@@ -37,23 +29,16 @@ import static org.mockito.Mockito.*;
 @ExtendWith(MockitoExtension.class)
 public class AuthControllerTest {
     @Mock
-    private UserService userService;
-    @Mock
-    private JwtService jwtService;
-    @Mock
-    private AuthenticationManager authenticationManager;
-    @Mock
-    private RefreshTokenService refreshTokenService;
+    private AuthService authService;
     @InjectMocks
     private AuthController authController;
-    private User user;
+
+    private final AuthResponse authResponse = new AuthResponse("access-jwt", "refresh-raw", 900);
 
     @BeforeEach
     void setUp() {
         RestAssuredMockMvc.mockMvc(MockMvcBuilders.standaloneSetup(authController)
                 .setControllerAdvice(new ExceptionControllerAdvice()).build());
-        user = new User("test@test.com", "hashed_password", "guitarist228", Role.USER);
-        user.setId(1L);
     }
 
     @AfterEach
@@ -61,27 +46,17 @@ public class AuthControllerTest {
         RestAssuredMockMvc.reset();
     }
 
-    private void stubTokenCreation() {
-        when(jwtService.generateToken(user.getEmail())).thenReturn("access-jwt");
-        RefreshToken refreshToken = new RefreshToken();
-        refreshToken.setUser(user);
-        refreshToken.setRawToken("refresh-raw");
-        when(refreshTokenService.create(user)).thenReturn(refreshToken);
-        when(jwtService.getExpiration()).thenReturn(900000L);
-    }
-
     @Test
-    void register200ReturnsTokens() {
+    void register201ReturnsTokens() {
         RegisterRequest request = new RegisterRequest("guitarist228", "test@test.com", "1234567890");
-        when(userService.addNewUser(request)).thenReturn(user);
-        stubTokenCreation();
+        when(authService.register(request)).thenReturn(authResponse);
         RestAssuredMockMvc.given().contentType(ContentType.JSON).body(request)
                 .when().post("/api/auth/register")
-                .then().statusCode(200).contentType(ContentType.JSON)
+                .then().statusCode(201).contentType(ContentType.JSON)
                 .body("accessToken", equalTo("access-jwt"))
                 .body("refreshToken", equalTo("refresh-raw"))
                 .body("expiresIn", equalTo(900));
-        verify(userService).addNewUser(request);
+        verify(authService).register(request);
     }
 
     @Test
@@ -92,7 +67,7 @@ public class AuthControllerTest {
                 .then().statusCode(400)
                 .body("status", equalTo(400))
                 .body("message", equalTo("username: Логин не должен быть пустым"));
-        verifyNoInteractions(userService);
+        verifyNoInteractions(authService);
     }
 
     @Test
@@ -103,7 +78,7 @@ public class AuthControllerTest {
                 .then().statusCode(400)
                 .body("status", equalTo(400))
                 .body("message", equalTo("username: Логин может содержать только латинские буквы, цифры, точки, дефисы и подчёркивания"));
-        verifyNoInteractions(userService);
+        verifyNoInteractions(authService);
     }
 
     @Test
@@ -114,7 +89,7 @@ public class AuthControllerTest {
                 .then().statusCode(400)
                 .body("status", equalTo(400))
                 .body("message", equalTo("email: Некорректный формат электронной почты"));
-        verifyNoInteractions(userService);
+        verifyNoInteractions(authService);
     }
 
     @Test
@@ -125,7 +100,7 @@ public class AuthControllerTest {
                 .then().statusCode(400)
                 .body("status", equalTo(400))
                 .body("message", equalTo("password: Пароль должен содержать от 8 до 72 символов"));
-        verifyNoInteractions(userService);
+        verifyNoInteractions(authService);
     }
 
     @Test
@@ -136,63 +111,58 @@ public class AuthControllerTest {
                 .then().statusCode(400)
                 .body("status", equalTo(400))
                 .body("message", equalTo("password: Пароль не должен быть пустым"));
-        verifyNoInteractions(userService);
+        verifyNoInteractions(authService);
     }
 
     @Test
-    void register400DuplicateEmail() {
+    void register409DuplicateEmail() {
         RegisterRequest request = new RegisterRequest("guitarist228", "test@test.com", "1234567890");
-        when(userService.addNewUser(request)).thenThrow(new IllegalArgumentException("Пользователь с такой почтой уже существует"));
+        when(authService.register(request))
+                .thenThrow(new ConflictException("Пользователь с такой почтой уже существует"));
         RestAssuredMockMvc.given().contentType(ContentType.JSON).body(request)
                 .when().post("/api/auth/register")
-                .then().statusCode(400)
-                .body("status", equalTo(400))
+                .then().statusCode(409)
+                .body("status", equalTo(409))
                 .body("message", equalTo("Пользователь с такой почтой уже существует"));
     }
 
     @Test
-    void register400DuplicateUsername() {
+    void register409DuplicateUsername() {
         RegisterRequest request = new RegisterRequest("guitarist228", "test@test.com", "1234567890");
-        when(userService.addNewUser(request)).thenThrow(new IllegalArgumentException("Это имя пользователя уже занято"));
+        when(authService.register(request))
+                .thenThrow(new ConflictException("Пользователь с таким именем уже существует"));
         RestAssuredMockMvc.given().contentType(ContentType.JSON).body(request)
                 .when().post("/api/auth/register")
-                .then().statusCode(400)
-                .body("status", equalTo(400))
-                .body("message", equalTo("Это имя пользователя уже занято"));
+                .then().statusCode(409)
+                .body("status", equalTo(409))
+                .body("message", equalTo("Пользователь с таким именем уже существует"));
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"guitarist228", "test@test.com"})
     void login200ReturnsTokens(String login) {
         LoginRequest request = new LoginRequest(login, "1234567890");
-        CustomUserDetails userDetails = new CustomUserDetails(user);
-        Authentication authentication = new UsernamePasswordAuthenticationToken(
-                userDetails, null, userDetails.getAuthorities()
-        );
-        when(authenticationManager.authenticate(any(Authentication.class))).thenReturn(authentication);
-        when(userService.getUserByUsernameOrEmail(user.getEmail(), user.getEmail())).thenReturn(user);
-        stubTokenCreation();
+        when(authService.login(request)).thenReturn(authResponse);
         RestAssuredMockMvc.given().contentType(ContentType.JSON).body(request)
                 .when().post("/api/auth/login")
                 .then().statusCode(200)
                 .body("accessToken", equalTo("access-jwt"))
                 .body("refreshToken", equalTo("refresh-raw"))
                 .body("expiresIn", equalTo(900));
-        verify(userService).getUserByUsernameOrEmail(user.getEmail(), user.getEmail());
+        verify(authService).login(request);
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"guitarist228", "test@test.com"})
     void login401BadCredentials(String login) {
         LoginRequest request = new LoginRequest(login, "invalid_password");
-        when(authenticationManager.authenticate(any(Authentication.class)))
+        when(authService.login(request))
                 .thenThrow(new BadCredentialsException("Неверный логин или пароль"));
         RestAssuredMockMvc.given().contentType(ContentType.JSON).body(request)
                 .when().post("/api/auth/login")
                 .then().statusCode(401)
                 .body("status", equalTo(401))
                 .body("message", equalTo("Ошибка авторизации: Неверный логин или пароль"));
-        verifyNoInteractions(userService);
     }
 
     @Test
@@ -203,7 +173,7 @@ public class AuthControllerTest {
                 .then().statusCode(400)
                 .body("status", equalTo(400))
                 .body("message", equalTo("login: Логин или email обязателен"));
-        verifyNoInteractions(userService);
+        verifyNoInteractions(authService);
     }
 
     @ParameterizedTest
@@ -215,44 +185,20 @@ public class AuthControllerTest {
                 .then().statusCode(400)
                 .body("status", equalTo(400))
                 .body("message", equalTo("password: Пароль обязателен"));
-        verifyNoInteractions(userService);
-    }
-
-    @ParameterizedTest
-    @ValueSource(strings = {"guitarist228", "test@test.com"})
-    void login404UserNotFound(String login) {
-        LoginRequest request = new LoginRequest(login, "1234567890");
-        CustomUserDetails userDetails = new CustomUserDetails(user);
-        Authentication auth = new UsernamePasswordAuthenticationToken(
-                userDetails, null, userDetails.getAuthorities()
-        );
-        when(authenticationManager.authenticate(any(Authentication.class))).thenReturn(auth);
-        when(userService.getUserByUsernameOrEmail(user.getEmail(), user.getEmail()))
-                .thenThrow(new ResourceNotFoundException("Пользователь не найден"));
-        RestAssuredMockMvc.given().contentType(ContentType.JSON).body(request)
-                .when().post("/api/auth/login")
-                .then().statusCode(404)
-                .body("status", equalTo(404))
-                .body("message", equalTo("Пользователь не найден"));
+        verifyNoInteractions(authService);
     }
 
     @Test
     void refresh200ReturnsTokens() {
         RefreshRequest request = new RefreshRequest("old-raw-refresh");
-        RefreshToken rotated = new RefreshToken();
-        rotated.setUser(user);
-        rotated.setRawToken("refresh-raw");
-        when(refreshTokenService.rotate("old-raw-refresh")).thenReturn(rotated);
-        when(jwtService.generateToken(user.getEmail())).thenReturn("access-jwt");
-        when(jwtService.getExpiration()).thenReturn(900000L);
+        when(authService.refresh(request)).thenReturn(authResponse);
         RestAssuredMockMvc.given().contentType(ContentType.JSON).body(request)
                 .when().post("/api/auth/refresh")
                 .then().statusCode(200)
                 .body("accessToken", equalTo("access-jwt"))
                 .body("refreshToken", equalTo("refresh-raw"))
                 .body("expiresIn", equalTo(900));
-        verify(refreshTokenService).rotate("old-raw-refresh");
-        verify(refreshTokenService, never()).create(any());
+        verify(authService).refresh(request);
     }
 
     @Test
@@ -263,12 +209,13 @@ public class AuthControllerTest {
                 .then().statusCode(400)
                 .body("status", equalTo(400))
                 .body("message", equalTo("refreshToken: Refresh-токен не должен быть пустым"));
+        verifyNoInteractions(authService);
     }
 
     @Test
     void refresh401InvalidToken() {
         RefreshRequest invalid = new RefreshRequest("invalid");
-        when(refreshTokenService.rotate("invalid"))
+        when(authService.refresh(invalid))
                 .thenThrow(new RefreshTokenException("REFRESH_TOKEN_INVALID", "Refresh-токен не найден"));
         RestAssuredMockMvc.given().contentType(ContentType.JSON).body(invalid)
                 .when().post("/api/auth/refresh")
@@ -281,7 +228,7 @@ public class AuthControllerTest {
     @Test
     void refresh401ExpiredToken() {
         RefreshRequest expired = new RefreshRequest("expired");
-        when(refreshTokenService.rotate("expired"))
+        when(authService.refresh(expired))
                 .thenThrow(new RefreshTokenException("REFRESH_TOKEN_EXPIRED", "Срок действия refresh-токена истёк"));
         RestAssuredMockMvc.given().contentType(ContentType.JSON).body(expired)
                 .when().post("/api/auth/refresh")
@@ -297,7 +244,7 @@ public class AuthControllerTest {
         RestAssuredMockMvc.given().contentType(ContentType.JSON).body(request)
                 .when().post("/api/auth/logout")
                 .then().statusCode(204);
-        verify(refreshTokenService).revoke("old-raw-refresh");
+        verify(authService).logout(request);
     }
 
     @Test
@@ -308,6 +255,6 @@ public class AuthControllerTest {
                 .then().statusCode(400)
                 .body("status", equalTo(400))
                 .body("message", equalTo("refreshToken: Refresh-токен не должен быть пустым"));
-        verifyNoInteractions(refreshTokenService);
+        verifyNoInteractions(authService);
     }
 }
