@@ -50,7 +50,7 @@ public class SpringSecurityConfig {
                         .accessDeniedHandler(((request, response, accessDeniedException) ->
                                 resolver.resolveException(request, response, null, accessDeniedException))))
                 .authorizeHttpRequests((requests) -> requests
-                        .requestMatchers("/", "/index.html", "/assets/**", "/favicon.svg").permitAll()
+                        .requestMatchers("/", "/index.html", "/assets/**", "/favicon.svg", "/monitoring").permitAll()
                         .requestMatchers("/swagger-ui/**", "/swagger-ui.html",
                                 "/v3/api-docs/**", "/api/*/admin/**", "/api/*/admin",
                                 "/api/admin/**", "/actuator/**").hasRole("ADMIN")

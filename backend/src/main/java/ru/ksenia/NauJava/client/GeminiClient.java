@@ -16,6 +16,9 @@ import org.springframework.stereotype.Component;
 import lombok.extern.slf4j.Slf4j;
 import ru.ksenia.NauJava.exception.AiGenerationException;
 
+/**
+ * Клиент для взаимодействия с Gemini API и получения структурированных JSON-ответов
+ */
 @Slf4j
 @Component
 public class GeminiClient {
@@ -30,6 +33,12 @@ public class GeminiClient {
         this.model = model;
     }
 
+    /**
+     * Отправляет системную инструкцию и пользовательский промпт в Gemini и возвращает JSON-ответ
+     * @param systemPrompt системная инструкция с описанием формата ответа и доступного оборудования
+     * @param userPrompt запрос пользователя с описанием желаемого звучания пресета
+     * @return непустая JSON-строка, сгенерированная моделью
+     */
     public String generateJson(String systemPrompt, String userPrompt) {
         GenerateContentConfig config = GenerateContentConfig.builder()
                 .systemInstruction(Content.fromParts(Part.fromText(systemPrompt)))

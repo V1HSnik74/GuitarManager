@@ -1,0 +1,11 @@
+.git
+.idea
+.gradle
+android
+**/build
+**/.gradle
+admin-web/node_modules
+backend/src/main/resources/application.properties
+backend/src/main/resources/static
+.env
+*.log
