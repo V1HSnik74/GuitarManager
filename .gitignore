@@ -23,3 +23,4 @@ admin-web/node_modules/
 admin-web/dist/
 backend/src/main/resources/static/
 .env
+!**/gradle/wrapper/gradle-wrapper.jar
